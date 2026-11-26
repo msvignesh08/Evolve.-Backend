@@ -1,0 +1,271 @@
+'use strict';
+const http = require('http');
+const crypto = require('crypto');
+const config = require('./config');
+const logger = require('./logger');
+const metrics = require('./metrics');
+const rooms = require('./rooms');
+const admin = require('./admin');
+const landing = require('./landing');
+const staticFiles = require('./static');
+const { HttpError } = require('./errors');
+const { RateLimiter, clientIp, ipHash, securityHeaders } = require('./security');
+
+const limiter = new RateLimiter(config.RATE_LIMIT_PER_MIN);
+const createLimiter = new RateLimiter(config.CREATE_LIMIT_PER_MIN);
+const joinLimiter = new RateLimiter(config.JOIN_LIMIT_PER_MIN);
+const adminLimiter = new RateLimiter(config.ADMIN_LIMIT_PER_MIN);
+
+const LANDING_CSP = "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
+const ADMIN_CSP = "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
+
+function pickRequestId(req) {
+  const h = req.headers['x-request-id'];
+  return typeof h === 'string' && /^[A-Za-z0-9._-]{8,64}$/.test(h) ? h : crypto.randomBytes(8).toString('hex');
+}
+
+function send(req, res, status, body, extra) {
+  const data = JSON.stringify(body);
+  res.writeHead(status, Object.assign(securityHeaders(req), {
+    'Content-Type': 'application/json; charset=utf-8',
+    'Content-Length': Buffer.byteLength(data),
+    'Cache-Control': 'no-store'
+  }, extra || {}));
+  res.end(data);
+}
+
+function sendHtml(req, res, status, html, csp) {
+  res.writeHead(status, Object.assign(securityHeaders(req), {
+    'Content-Type': 'text/html; charset=utf-8',
+    'Content-Length': Buffer.byteLength(html),
+    'Cache-Control': 'no-store',
+    'Content-Security-Policy': csp
+  }));
+  res.end(html);
+}
+
+function tooMany(retryAfterSec) {
+  return new HttpError(429, 'Too many requests', { 'Retry-After': String(retryAfterSec) });
+}
+
+function readJson(req, limit) {
+  return new Promise((resolve, reject) => {
+    let size = 0;
+    let tooLarge = false;
+    const chunks = [];
+    req.on('data', (c) => {
+      if (tooLarge) return;
+      size += c.length;
+      if (size > (limit || config.MAX_BODY)) {
+        tooLarge = true;
+        chunks.length = 0;
+        reject(new HttpError(413, 'Body too large', { Connection: 'close' }));
+        return;
+      }
+      chunks.push(c);
+    });
+    req.on('end', () => {
+      if (tooLarge) return;
+      if (size === 0) return resolve({});
+      try {
+        const parsed = JSON.parse(Buffer.concat(chunks).toString('utf8'));
+        if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) {
+          return reject(new HttpError(400, 'JSON object expected'));
+        }
+        resolve(parsed);
+      } catch (e) {
+        reject(new HttpError(400, 'Invalid JSON'));
+      }
+    });
+    req.on('error', () => reject(new HttpError(400, 'Request error')));
+  });
+}
+
+async function handle(req, res, ctx) {
+  const now = Date.now();
+  let url;
+  try {
+    url = new URL(req.url, 'http://localhost');
+  } catch (e) {
+    throw new HttpError(400, 'Bad request');
+  }
+  const parts = url.pathname.split('/').filter(Boolean);
+  const method = req.method;
+
+  if (method === 'OPTIONS') {
+    ctx.route = 'OPTIONS';
+    res.writeHead(204, securityHeaders(req));
+    return res.end();
+  }
+
+  if ((method === 'GET' || method === 'HEAD') && url.pathname.startsWith('/static/')) {
+    ctx.route = 'GET /static';
+    if (staticFiles.serve(req, res, url.pathname, securityHeaders(req))) return undefined;
+    throw new HttpError(404, 'Not found');
+  }
+
+  if (method === 'GET' && url.pathname === '/health') {
+    ctx.route = 'GET /health';
+    return send(req, res, 200, {
+      ok: true,
+      rooms: rooms.stats().active,
+      instance: { id: config.INSTANCE_ID, count: config.INSTANCE_COUNT },
+      version: config.VERSION
+    });
+  }
+
+  if (method === 'GET' && url.pathname === '/admin') {
+    ctx.route = 'GET /admin';
+    if (!admin.enabled()) throw new HttpError(404, 'Not found');
+    return sendHtml(req, res, 200, admin.PAGE, ADMIN_CSP);
+  }
+
+  if (method === 'GET' && url.pathname === '/admin/api/stats') {
+    ctx.route = 'GET /admin/api/stats';
+    if (!admin.enabled()) throw new HttpError(404, 'Not found');
+    const rl = adminLimiter.hit(ctx.ip, now);
+    if (rl.limited) throw tooMany(rl.retryAfterSec);
+    if (!admin.authorized(req)) throw new HttpError(401, 'Unauthorized');
+    return send(req, res, 200, admin.payload());
+  }
+
+  // Invite page shown in the browser
+  if (method === 'GET' && parts[0] === 'r' && parts.length === 2) {
+    ctx.route = 'GET /r/:code';
+    const code = String(parts[1]).toUpperCase();
+    const room = /^[A-Z0-9]{6}$/.test(code) ? rooms.peek(code, now) : undefined;
+    return sendHtml(req, res, room ? 200 : 404, landing.renderLanding(room, landing.publicBase(req)), LANDING_CSP);
+  }
+
+  if (parts[0] !== 'rooms') throw new HttpError(404, 'Not found');
+
+  // POST /rooms/restore  (a member's phone puts a room back after the server restarted; see backup.js)
+  if (parts.length === 2 && parts[1] === 'restore') {
+    ctx.route = 'POST /rooms/restore';
+    if (method !== 'POST') throw new HttpError(405, 'Method not allowed');
+    const rl = joinLimiter.hit(ctx.ip, now);
+    if (rl.limited) throw tooMany(rl.retryAfterSec);
+    const body = await readJson(req, config.MAX_RESTORE_BODY);
+    const out = rooms.restore(body.backup, req.headers, now);
+    out.room.lastActive = now;
+    if (out.restored) logger.info('room restored', { code: out.room.code });
+    return send(req, res, 200, Object.assign(rooms.view(out.room, out.member.id, now), { restored: out.restored, backup: rooms.sealRoom(out.room, now) }), { ETag: rooms.etagOf(rooms.view(out.room, out.member.id, now)) });
+  }
+
+  // POST /rooms
+  if (parts.length === 1) {
+    ctx.route = 'POST /rooms';
+    if (method !== 'POST') throw new HttpError(405, 'Method not allowed');
+    const rl = createLimiter.hit(ctx.ip, now);
+    if (rl.limited) throw tooMany(rl.retryAfterSec);
+    const body = await readJson(req);
+    const { room, member, token } = rooms.create(body, now);
+    return send(req, res, 201, { code: room.code, memberId: member.id, token, room: rooms.view(room, member.id, now), backup: rooms.sealRoom(room, now) });
+  }
+
+  const room = rooms.getRoom(parts[1], now);
+  const action = parts[2];
+
+  // GET /rooms/:code  (polling; supports ETag so unchanged rooms cost almost no data)
+  if (parts.length === 2) {
+    ctx.route = 'GET /rooms/:code';
+    if (method !== 'GET') throw new HttpError(405, 'Method not allowed');
+    const member = rooms.authenticate(room, req.headers, now);
+    room.lastActive = now;
+    const v = rooms.view(room, member.id, now);
+    const etag = rooms.etagOf(v);
+    const headers = { ETag: etag, 'Cache-Control': 'private, no-cache' };
+    if (req.headers['if-none-match'] === etag) {
+      res.writeHead(304, Object.assign(securityHeaders(req), headers));
+      return res.end();
+    }
+    return send(req, res, 200, Object.assign({}, v, { backup: rooms.sealRoom(room, now) }), headers);
+  }
+
+  if (parts.length !== 3) throw new HttpError(404, 'Not found');
+
+  // GET /rooms/:code/preview  (no auth: lets an invitee see who is in the room before joining)
+  if (method === 'GET' && action === 'preview') {
+    ctx.route = 'GET /rooms/:code/preview';
+    return send(req, res, 200, rooms.preview(room));
+  }
+
+  if (method !== 'POST') throw new HttpError(404, 'Not found');
+  ctx.route = 'POST /rooms/:code/' + String(action).slice(0, 12);
+
+  if (action === 'join') {
+    const rl = joinLimiter.hit(ctx.ip, now);
+    if (rl.limited) throw tooMany(rl.retryAfterSec);
+    const body = await readJson(req);
+    const { member, token } = rooms.join(room, body, now);
+    return send(req, res, 201, { code: room.code, memberId: member.id, token, room: rooms.view(room, member.id, now), backup: rooms.sealRoom(room, now) });
+  }
+
+  const member = rooms.authenticate(room, req.headers, now);
+  room.lastActive = now;
+
+  if (action === 'settings') {
+    rooms.settings(room, member, await readJson(req));
+    return send(req, res, 200, rooms.view(room, member.id, now));
+  }
+  if (action === 'start') {
+    rooms.start(room, member, now);
+    return send(req, res, 200, rooms.view(room, member.id, now));
+  }
+  if (action === 'status') {
+    rooms.setStatus(room, member, await readJson(req), now);
+    return send(req, res, 200, rooms.view(room, member.id, now));
+  }
+  if (action === 'leave') {
+    rooms.leave(room, member);
+    return send(req, res, 200, { ok: true });
+  }
+  throw new HttpError(404, 'Not found');
+}
+
+const server = http.createServer((req, res) => {
+  const t0 = process.hrtime.bigint();
+  const requestId = pickRequestId(req);
+  res.setHeader('X-Request-Id', requestId);
+  const ip = clientIp(req, config.TRUST_PROXY_HOPS);
+  const ctx = { requestId, route: 'unmatched', ip };
+
+  res.on('finish', () => {
+    const ms = Number(process.hrtime.bigint() - t0) / 1e6;
+    metrics.recordRequest(ctx.route, res.statusCode, ms);
+    const level = res.statusCode >= 500 ? 'error' : res.statusCode >= 400 ? 'warn' : 'debug';
+    logger[level]('request', { id: requestId, method: req.method, route: ctx.route, status: res.statusCode, ms: Math.round(ms), ip: ipHash(ip) });
+  });
+
+  const rl = limiter.hit(ip);
+  if (rl.limited) {
+    ctx.route = 'rate-limited';
+    return send(req, res, 429, { error: 'Too many requests' }, { 'Retry-After': String(rl.retryAfterSec) });
+  }
+
+  handle(req, res, ctx).catch((err) => {
+    if (err instanceof HttpError) return send(req, res, err.status, { error: err.message }, err.headers);
+    logger.error('unhandled error', { id: requestId, route: ctx.route, message: String(err && err.message), stack: err && err.stack });
+    metrics.recordError(err, ctx);
+    if (!res.headersSent) return send(req, res, 500, { error: 'Server error', requestId });
+    res.end();
+    return undefined;
+  });
+});
+
+// A proxy's idle timeout must be shorter than ours, otherwise reused connections break with 502s.
+server.keepAliveTimeout = 65000;
+server.headersTimeout = 10000;
+server.requestTimeout = 15000;
+
+const cleanup = setInterval(() => {
+  const removed = rooms.cleanup(Date.now());
+  limiter.sweep();
+  createLimiter.sweep();
+  joinLimiter.sweep();
+  adminLimiter.sweep();
+  if (removed > 0) logger.info('expired rooms removed', { removed });
+}, 5 * 60 * 1000);
+cleanup.unref();
+
+module.exports = { server };

@@ -1,0 +1,35 @@
+'use strict';
+const int = (v, d) => {
+  const n = parseInt(v, 10);
+  return Number.isFinite(n) && n >= 0 ? n : d;
+};
+
+module.exports = {
+  PORT: int(process.env.PORT, 3000),
+  LOG_LEVEL: (process.env.LOG_LEVEL || 'info').toLowerCase(),
+  START_DELAY_MS: int(process.env.START_DELAY_MS, 5000), // countdown so every phone starts together
+  ROOM_IDLE_TTL_MS: 6 * 60 * 60 * 1000,
+  DONE_ROOM_TTL_MS: 30 * 60 * 1000,
+  ONLINE_WINDOW_MS: 20 * 1000,
+  MAX_ROOMS: int(process.env.MAX_ROOMS, 500),
+  MAX_MEMBERS: 12,
+  MAX_BODY: 4096,
+  RATE_LIMIT_PER_MIN: int(process.env.RATE_LIMIT_PER_MIN, 300),
+  CREATE_LIMIT_PER_MIN: int(process.env.CREATE_LIMIT_PER_MIN, 10),
+  JOIN_LIMIT_PER_MIN: int(process.env.JOIN_LIMIT_PER_MIN, 30),
+  ADMIN_LIMIT_PER_MIN: int(process.env.ADMIN_LIMIT_PER_MIN, 10),
+  // Number of trusted reverse proxies in front of this server (Render's load balancer = 1). Use 0 when running directly.
+  TRUST_PROXY_HOPS: int(process.env.TRUST_PROXY_HOPS, 1),
+  // Horizontal scaling: instance i only creates room codes starting with CODE_ALPHABET[i], so a stateless balancer can route by code.
+  INSTANCE_ID: int(process.env.INSTANCE_ID, 0),
+  INSTANCE_COUNT: Math.max(1, int(process.env.INSTANCE_COUNT, 1)),
+  ADMIN_TOKEN: process.env.ADMIN_TOKEN || '',
+  // Secret for sealing room backups kept on the phones. Render's generateValue creates it once and keeps it across restarts.
+  BACKUP_SECRET: process.env.BACKUP_SECRET || '',
+  MAX_RESTORE_BODY: 24 * 1024,
+  APP_PACKAGE: process.env.APP_PACKAGE || 'com.phantstrange.evolve',
+  APP_DOWNLOAD_URL: process.env.APP_DOWNLOAD_URL || '',
+  PUBLIC_BASE_URL: (process.env.PUBLIC_BASE_URL || '').replace(/\/+$/, ''),
+  CODE_ALPHABET: 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789',
+  VERSION: require('../package.json').version
+};

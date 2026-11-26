@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Evolve · Ops</title>
+<style>
+:root{--bg:#050507;--ink:#f5f5f7;--mute:#8e8e99;--line:rgba(255,255,255,.12);--blue:#0a84ff;--green:#30d158;--amber:#ffd60a;--red:#ff453a}
+*{box-sizing:border-box}html{background:var(--bg)}
+body{margin:0;color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Inter","Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased;
+background:radial-gradient(1100px 620px at 8% -10%,rgba(10,132,255,.22),transparent 60%),radial-gradient(900px 600px at 100% 40%,rgba(94,92,230,.16),transparent 60%),var(--bg)}
+.wrap{max-width:1180px;margin:0 auto;padding:0 28px 80px}
+header{display:flex;align-items:center;justify-content:space-between;padding:26px 0;border-bottom:1px solid var(--line)}
+.brand{font-weight:700;letter-spacing:.02em}.brand span{color:var(--mute);font-weight:500}
+.pill{display:inline-flex;align-items:center;gap:8px;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--mute)}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--mute)}.dot.live{background:var(--green);box-shadow:0 0 0 0 rgba(48,209,88,.6);animation:pulse 2s infinite}
+@keyframes pulse{70%{box-shadow:0 0 0 10px rgba(48,209,88,0)}100%{box-shadow:0 0 0 0 rgba(48,209,88,0)}}
+.kicker{font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--mute);font-weight:600}
+.kicker b{color:var(--blue);margin-right:10px;font-weight:700}
+.hero{padding:64px 0 40px;border-bottom:1px solid var(--line)}
+.mega{font-size:clamp(64px,13vw,168px);line-height:.95;font-weight:700;letter-spacing:-.045em;margin:18px 0 10px;font-variant-numeric:tabular-nums}
+.mega small{font-size:.28em;letter-spacing:0;color:var(--mute);font-weight:500;margin-left:.2em}
+.sub{color:var(--mute);font-size:15px;max-width:560px;line-height:1.5}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);border-bottom:1px solid var(--line)}
+.cell{padding:30px 24px 30px 0;border-right:1px solid var(--line)}.cell+.cell{padding-left:24px}.cell:last-child{border-right:0}
+.num{font-size:clamp(34px,5vw,60px);font-weight:700;letter-spacing:-.03em;margin-top:12px;font-variant-numeric:tabular-nums}
+.num.red{color:var(--red)}
+section{padding:44px 0;border-bottom:1px solid var(--line)}
+h2{font-size:clamp(26px,3.4vw,40px);letter-spacing:-.03em;margin:12px 0 26px;font-weight:700}
+canvas{width:100%;height:170px;display:block}
+.cols{display:grid;grid-template-columns:2fr 1fr;gap:40px}
+.row{display:flex;justify-content:space-between;padding:11px 0;border-bottom:1px solid var(--line);font-size:14px}
+.row span:first-child{color:var(--mute);font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+.bars{display:flex;flex-direction:column;gap:14px}
+.bar{display:grid;grid-template-columns:48px 1fr 64px;align-items:center;gap:12px;font-size:13px;color:var(--mute)}
+.track{height:6px;background:rgba(255,255,255,.08);border-radius:6px;overflow:hidden}.fill{height:100%;border-radius:6px;background:var(--blue);transition:width .8s cubic-bezier(.2,.8,.2,1)}
+.lat{display:grid;grid-template-columns:repeat(3,1fr);gap:24px}
+.err{border-top:1px solid var(--line);padding:14px 0;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px;color:#c9c9d6;word-break:break-word}
+.err b{color:var(--red)}.err i{color:var(--mute);font-style:normal}
+.empty{color:var(--mute);font-size:15px}
+footer{padding-top:26px;color:var(--mute);font-size:12px;letter-spacing:.06em;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
+.gate{position:fixed;inset:0;background:rgba(0,0,0,.82);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);display:flex;align-items:center;justify-content:center;padding:20px;z-index:5}
+.gate.hide{display:none}
+.panel{width:100%;max-width:380px;padding:28px;border-radius:28px;background:linear-gradient(160deg,rgba(255,255,255,.14),rgba(255,255,255,.04));border:1px solid rgba(255,255,255,.2)}
+.panel h3{margin:6px 0 16px;font-size:26px;letter-spacing:-.02em}
+input{width:100%;padding:14px 16px;border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--ink);font-size:16px;outline:none}
+button{width:100%;margin-top:12px;padding:14px;border-radius:999px;border:1px solid rgba(255,255,255,.35);color:#fff;font-weight:600;font-size:16px;background:linear-gradient(#409cff,#0a84ff);cursor:pointer}
+.msg{margin-top:10px;color:var(--red);font-size:13px;min-height:18px}
+.fade{opacity:0;transform:translateY(14px);animation:in .8s cubic-bezier(.2,.8,.2,1) forwards}
+@keyframes in{to{opacity:1;transform:none}}
+@media(max-width:820px){.grid{grid-template-columns:1fr 1fr}.cell{border-bottom:1px solid var(--line);padding-left:0!important}.cols{grid-template-columns:1fr}.lat{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="gate" id="gate"><div class="panel"><div class="kicker">Restricted</div><h3>Ops dashboard</h3>
+<input id="tok" type="password" placeholder="Admin token" autocomplete="off"><button id="go">Open</button><div class="msg" id="msg"></div></div></div>
+<div class="wrap">
+<header><div class="brand">Evolve <span>/ Ops</span></div><div class="pill"><span class="dot" id="dot"></span><span id="inst">connecting</span></div></header>
+<div class="hero fade"><div class="kicker"><b>01</b>Uptime</div><div class="mega" id="uptime">–</div><div class="sub" id="heroSub">Live view of this server. Rooms live in memory, so a restart ends open rooms.</div></div>
+<div class="grid fade" style="animation-delay:.1s">
+<div class="cell"><div class="kicker">Active rooms</div><div class="num" id="rooms">0</div></div>
+<div class="cell"><div class="kicker">Members</div><div class="num" id="members">0</div></div>
+<div class="cell"><div class="kicker">Requests</div><div class="num" id="reqs">0</div></div>
+<div class="cell"><div class="kicker">Errors</div><div class="num" id="errs">0</div></div>
+</div>
+<section class="fade" style="animation-delay:.2s"><div class="kicker"><b>02</b>Traffic</div><h2>Requests per minute, last 30 minutes</h2>
+<canvas id="spark"></canvas>
+<div class="cols" style="margin-top:34px"><div><div class="kicker">Top routes</div><div id="routes"></div></div>
+<div><div class="kicker" style="margin-bottom:16px">Responses</div><div class="bars" id="classes"></div></div></div></section>
+<section class="fade" style="animation-delay:.3s"><div class="kicker"><b>03</b>Latency</div><h2>How fast the server answers</h2>
+<div class="lat"><div><div class="kicker">p50</div><div class="num" id="p50">0</div></div><div><div class="kicker">p95</div><div class="num" id="p95">0</div></div><div><div class="kicker">p99</div><div class="num" id="p99">0</div></div></div>
+<div class="sub" style="margin-top:14px">Milliseconds, last 500 requests. Caching: <span id="nm">0</span> polls answered with 304 Not Modified. Rate limited: <span id="rl">0</span>.</div></section>
+<section class="fade" style="animation-delay:.4s"><div class="kicker"><b>04</b>Error tracking</div><h2>Recent server errors</h2><div id="errors"><div class="empty">No errors recorded.</div></div></section>
+<footer><span id="ver"></span><span id="mem"></span></footer>
+</div>
+<script>
+(function(){
+var $=function(i){return document.getElementById(i)},token=sessionStorage.getItem('focusos_admin')||'',timer=null,shown={};
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function tween(id,to,fmt){var el=$(id),from=shown[id]||0;shown[id]=to;var t0=performance.now();(function f(t){var k=Math.min(1,(t-t0)/700),e=1-Math.pow(1-k,3),v=from+(to-from)*e;el.textContent=fmt?fmt(v):Math.round(v).toLocaleString();if(k<1)requestAnimationFrame(f)})(t0)}
+function dur(s){var d=Math.floor(s/86400),h=Math.floor(s%86400/3600),m=Math.floor(s%3600/60);return d>0?d+'<small>d</small> '+h+'<small>h</small>':h>0?h+'<small>h</small> '+m+'<small>m</small>':m+'<small>m</small> '+(s%60)+'<small>s</small>'}
+function spark(a){var c=$('spark'),r=window.devicePixelRatio||1,w=c.clientWidth,h=c.clientHeight;c.width=w*r;c.height=h*r;var x=c.getContext('2d');x.scale(r,r);x.clearRect(0,0,w,h);
+var max=Math.max.apply(null,a.concat([5])),st=w/(a.length-1),p=function(i){return[i*st,h-8-(a[i]/max)*(h-24)]};
+var g=x.createLinearGradient(0,0,0,h);g.addColorStop(0,'rgba(10,132,255,.45)');g.addColorStop(1,'rgba(10,132,255,0)');
+x.beginPath();x.moveTo(0,h);for(var i=0;i<a.length;i++){var q=p(i);x.lineTo(q[0],q[1])}x.lineTo(w,h);x.closePath();x.fillStyle=g;x.fill();
+x.beginPath();for(var j=0;j<a.length;j++){var q2=p(j);j?x.lineTo(q2[0],q2[1]):x.moveTo(q2[0],q2[1])}x.strokeStyle='#0a84ff';x.lineWidth=2;x.stroke();
+x.fillStyle='rgba(255,255,255,.5)';x.font='11px sans-serif';x.fillText('max '+max+'/min',8,14)}
+function render(d){
+$('dot').className='dot live';$('inst').textContent='instance '+(d.instance.id+1)+' of '+d.instance.count;
+$('uptime').innerHTML=dur(d.uptimeSec);tween('rooms',d.rooms.active);tween('members',d.rooms.members);tween('reqs',d.requests.total);tween('errs',d.requests.errors);
+$('errs').className='num'+(d.requests.errors?' red':'');
+tween('p50',d.latency.p50,function(v){return v.toFixed(1)});tween('p95',d.latency.p95,function(v){return v.toFixed(1)});tween('p99',d.latency.p99,function(v){return v.toFixed(1)});
+$('nm').textContent=d.requests.notModified;$('rl').textContent=d.requests.rateLimited;
+$('routes').innerHTML=d.topRoutes.map(function(r){return'<div class="row"><span>'+esc(r.route)+'</span><span>'+r.count.toLocaleString()+'</span></div>'}).join('')||'<div class="empty">No traffic yet.</div>';
+var tot=Math.max(1,d.requests.total),cl=d.requests.byClass,col={'2xx':'#30d158','3xx':'#0a84ff','4xx':'#ffd60a','5xx':'#ff453a'};
+$('classes').innerHTML=Object.keys(cl).map(function(k){return'<div class="bar"><span>'+k+'</span><div class="track"><div class="fill" style="width:'+(cl[k]/tot*100)+'%;background:'+col[k]+'"></div></div><span>'+cl[k].toLocaleString()+'</span></div>'}).join('');
+$('errors').innerHTML=d.errors.length?d.errors.map(function(e){return'<div class="err"><b>'+esc(e.message)+'</b><br><i>'+esc(e.t)+' · '+esc(e.route)+' · id '+esc(e.id)+'</i>'+(e.stack?'<br>'+esc(e.stack).replace(/\n/g,'<br>'):'')+'</div>'}).join(''):'<div class="empty">No errors recorded.</div>';
+$('ver').textContent='Evolve server v'+d.version;$('mem').textContent='memory '+d.memory.rssMB+' MB rss · '+d.memory.heapMB+' MB heap';spark(d.requests.perMinute)}
+function load(){fetch('/admin/api/stats',{headers:{Authorization:'Bearer '+token},cache:'no-store'}).then(function(r){
+if(r.status===401){sessionStorage.removeItem('focusos_admin');$('gate').classList.remove('hide');$('msg').textContent='Wrong token.';clearInterval(timer);return null}
+if(r.status===429){$('msg').textContent='Too many attempts. Wait a minute.';return null}
+if(!r.ok){$('dot').className='dot';return null}return r.json()}).then(function(d){if(d){$('gate').classList.add('hide');render(d)}}).catch(function(){$('dot').className='dot';$('inst').textContent='offline'})}
+function start(){clearInterval(timer);load();timer=setInterval(load,3000)}
+$('go').onclick=function(){token=$('tok').value.trim();if(!token)return;sessionStorage.setItem('focusos_admin',token);$('msg').textContent='';start()};
+$('tok').onkeydown=function(e){if(e.key==='Enter')$('go').click()};
+if(token){start()}
+})();
+</script>
+</body>
+</html>
