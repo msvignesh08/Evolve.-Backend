@@ -1,13 +1,13 @@
 {
   "name": "focusos-groups",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "description": "FocusOS group sessions backend (zero dependencies)",
   "main": "server.js",
   "private": true,
   "scripts": {
     "start": "node server.js",
     "lb": "node lb/balancer.js",
-    "test": "node test.js && node test-security.js && node test-cache.js && node test-fuzz.js && node test-lb.js && node test-shutdown.js && node test-restore.js",
+    "test": "node test.js && node test-security.js && node test-cache.js && node test-fuzz.js && node test-lb.js && node test-shutdown.js && node test-restore.js && node test-gifts.js && node test-gifts-kv.js",
     "loadtest": "node loadtest.js"
   },
   "engines": {

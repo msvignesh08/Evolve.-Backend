@@ -1,0 +1,221 @@
+{
+ "themes": [
+  {
+   "id": "ios",
+   "label": "iOS Blue",
+   "free": true
+  },
+  {
+   "id": "violet",
+   "label": "Violet",
+   "free": true
+  },
+  {
+   "id": "blue",
+   "label": "Blue",
+   "free": false
+  },
+  {
+   "id": "teal",
+   "label": "Teal",
+   "free": true
+  },
+  {
+   "id": "green",
+   "label": "Green",
+   "free": true
+  },
+  {
+   "id": "orange",
+   "label": "Orange",
+   "free": false
+  },
+  {
+   "id": "pink",
+   "label": "Pink",
+   "free": true
+  },
+  {
+   "id": "sage",
+   "label": "Sage",
+   "free": false
+  },
+  {
+   "id": "ocean",
+   "label": "Ocean",
+   "free": false
+  },
+  {
+   "id": "forest",
+   "label": "Forest",
+   "free": false
+  },
+  {
+   "id": "sand",
+   "label": "Sand",
+   "free": false
+  },
+  {
+   "id": "dusk",
+   "label": "Dusk",
+   "free": false
+  },
+  {
+   "id": "stone",
+   "label": "Stone",
+   "free": false
+  },
+  {
+   "id": "cloud",
+   "label": "Cloud Dancer 2026",
+   "free": false
+  },
+  {
+   "id": "mocha",
+   "label": "Mocha Mousse 2025",
+   "free": false
+  },
+  {
+   "id": "peach",
+   "label": "Peach Fuzz 2024",
+   "free": false
+  },
+  {
+   "id": "magenta",
+   "label": "Viva Magenta 2023",
+   "free": false
+  },
+  {
+   "id": "peri",
+   "label": "Very Peri 2022",
+   "free": false
+  },
+  {
+   "id": "coral",
+   "label": "Living Coral 2019",
+   "free": false
+  },
+  {
+   "id": "greenery",
+   "label": "Greenery 2017",
+   "free": false
+  },
+  {
+   "id": "pookie",
+   "label": "Pookie Pink",
+   "free": false
+  },
+  {
+   "id": "bubble",
+   "label": "Bubble Blue",
+   "free": false
+  },
+  {
+   "id": "lilac",
+   "label": "Lilac Dream",
+   "free": false
+  },
+  {
+   "id": "butter",
+   "label": "Butter Cookie",
+   "free": false
+  },
+  {
+   "id": "matcha",
+   "label": "Matcha Milk",
+   "free": false
+  },
+  {
+   "id": "candy",
+   "label": "Cotton Candy",
+   "free": false
+  },
+  {
+   "id": "sunset",
+   "label": "Sunset",
+   "free": false
+  }
+ ],
+ "dials": [
+  {
+   "id": "diver-black",
+   "label": "Diver black"
+  },
+  {
+   "id": "diver-blue",
+   "label": "Diver blue"
+  },
+  {
+   "id": "green-bezel",
+   "label": "Green bezel"
+  },
+  {
+   "id": "two-zone-red-blue",
+   "label": "Two-zone red/blue"
+  },
+  {
+   "id": "two-zone-black-blue",
+   "label": "Two-zone black/blue"
+  },
+  {
+   "id": "gold-fluted",
+   "label": "Gold fluted"
+  },
+  {
+   "id": "blue-roman",
+   "label": "Blue roman"
+  },
+  {
+   "id": "president-gold",
+   "label": "President gold"
+  },
+  {
+   "id": "explorer-3-6-9",
+   "label": "Explorer 3-6-9"
+  },
+  {
+   "id": "panda-chrono",
+   "label": "Panda chrono"
+  },
+  {
+   "id": "black-gold-chrono",
+   "label": "Black gold chrono"
+  },
+  {
+   "id": "lightning-orange",
+   "label": "Lightning orange"
+  },
+  {
+   "id": "green-accent-3-6-9",
+   "label": "Green accent 3-6-9"
+  },
+  {
+   "id": "deep-sea-red",
+   "label": "Deep sea red"
+  },
+  {
+   "id": "ice-platinum",
+   "label": "Ice platinum"
+  },
+  {
+   "id": "turquoise",
+   "label": "Turquoise"
+  },
+  {
+   "id": "coral-red",
+   "label": "Coral red"
+  },
+  {
+   "id": "champagne",
+   "label": "Champagne"
+  },
+  {
+   "id": "moonphase",
+   "label": "Moonphase"
+  },
+  {
+   "id": "midnight-gold",
+   "label": "Midnight gold"
+  }
+ ]
+}

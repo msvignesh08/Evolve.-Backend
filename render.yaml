@@ -12,3 +12,8 @@ services:
         generateValue: true
       - key: ADMIN_TOKEN
         sync: false
+      # Gifts survive restarts when these two are set (free Upstash Redis database, see docs/GIFTS_SETUP.md)
+      - key: GIFTS_KV_URL
+        sync: false
+      - key: GIFTS_KV_TOKEN
+        sync: false

@@ -27,6 +27,12 @@ module.exports = {
   // Secret for sealing room backups kept on the phones. Render's generateValue creates it once and keeps it across restarts.
   BACKUP_SECRET: process.env.BACKUP_SECRET || '',
   MAX_RESTORE_BODY: 24 * 1024,
+  // Developer gifts (see src/gifts.js). Upstash REST database = survives restarts on the free plan; GIFTS_FILE = a file on a disk.
+  GIFTS_KV_URL: (process.env.GIFTS_KV_URL || '').replace(/\/+$/, ''),
+  GIFTS_KV_TOKEN: process.env.GIFTS_KV_TOKEN || '',
+  GIFTS_FILE: process.env.GIFTS_FILE || '',
+  MAX_GIFTS: int(process.env.MAX_GIFTS, 5000),
+  GIFT_LIMIT_PER_MIN: int(process.env.GIFT_LIMIT_PER_MIN, 30),
   APP_PACKAGE: process.env.APP_PACKAGE || 'com.phantstrange.evolve',
   APP_DOWNLOAD_URL: process.env.APP_DOWNLOAD_URL || '',
   PUBLIC_BASE_URL: (process.env.PUBLIC_BASE_URL || '').replace(/\/+$/, ''),

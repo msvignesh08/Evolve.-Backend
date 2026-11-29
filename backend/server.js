@@ -1,19 +1,22 @@
 'use strict';
 /**
  * FocusOS groups backend entry point.
- * Zero dependencies. Room state lives in memory only: it is lost on restart, redeploy or spin-down
+ * Zero dependencies. Developer gifts are saved to GIFTS_KV_URL (Upstash) or GIFTS_FILE when set (see src/gifts.js).
+ * Room state lives in memory only: it is lost on restart, redeploy or spin-down
  * (Render's free plan restarts and sleeps services). Clients treat "room not found" as "room ended".
  */
 const config = require('./src/config');
 const logger = require('./src/logger');
 const metrics = require('./src/metrics');
 const { server } = require('./src/app');
+const gifts = require('./src/gifts');
 
 let shuttingDown = false;
 function shutdown(code, reason) {
   if (shuttingDown) return;
   shuttingDown = true;
   logger.info('shutting down', { reason, code });
+  gifts.flush().catch(() => {}); // write gifts to storage before the process ends
   server.close(() => process.exit(code)); // stop accepting, let in-flight requests finish
   setTimeout(() => process.exit(code), 8000).unref();
 }
@@ -32,6 +35,7 @@ if (require.main === module) {
     metrics.recordError(err, { route: 'process' });
     shutdown(1, 'unhandledRejection');
   });
+  gifts.init(); // loads saved gifts in the background; requests before it finishes simply see none
   server.listen(config.PORT, '0.0.0.0', () => {
     logger.info('listening', { port: config.PORT, version: config.VERSION, instance: config.INSTANCE_ID, of: config.INSTANCE_COUNT });
   });

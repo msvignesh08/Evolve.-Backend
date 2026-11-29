@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>Evolve · Gifts</title>
+<style>
+:root{--bg:#0b0710;--card:#1a1022;--ink:#f6eefa;--mute:#a996b3;--line:rgba(255,255,255,.12);--ac:#ff6fb5;--ok:#30d158;--bad:#ff453a}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 -apple-system,"Inter","Segoe UI",Roboto,sans-serif;padding:20px}
+.w{max-width:880px;margin:0 auto}h1{font-size:26px;margin:0 0 4px}h2{font-size:16px;margin:0 0 12px;color:var(--mute);letter-spacing:.08em;text-transform:uppercase}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;margin:14px 0}
+label{display:block;font-size:12px;color:var(--mute);margin:10px 0 4px}
+input,select,textarea{width:100%;background:#0f0816;color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:10px;font:inherit}
+textarea{min-height:70px;font-family:ui-monospace,Menlo,monospace;font-size:13px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media(max-width:640px){.row{grid-template-columns:1fr}}
+button{background:var(--ac);color:#2a0a1a;border:0;border-radius:12px;padding:11px 18px;font-weight:700;font-size:15px;cursor:pointer}
+button.g{background:transparent;color:var(--ink);border:1px solid var(--line)}button.d{background:transparent;color:var(--bad);border:1px solid var(--bad);padding:5px 10px;font-size:12px}
+#msg{margin-top:10px;min-height:20px}.ok{color:var(--ok)}.bad{color:var(--bad)}
+.g1{display:flex;justify-content:space-between;gap:10px;align-items:center;border-top:1px solid var(--line);padding:10px 0}.g1:first-child{border-top:0}
+.tag{font-size:11px;padding:2px 8px;border-radius:99px;border:1px solid var(--line);color:var(--mute)}.tag.c{color:var(--ok);border-color:var(--ok)}
+code{font-family:ui-monospace,Menlo,monospace;font-size:12px;color:var(--mute)}
+</style></head><body><div class="w">
+<h1>Evolve · Gifts</h1><div style="color:var(--mute)">Send themes and watch dials to one phone by its 12-digit gift ID.</div>
+<div class="card"><label>Admin token (ADMIN_TOKEN, kept only in this tab)</label><input id="tok" type="password" autocomplete="off"><div id="st" style="color:var(--mute);margin-top:6px;font-size:12px"></div></div>
+<div class="card"><h2>New gift</h2>
+<label>Gift ID (12 digits, spaces or dashes are fine)</label><input id="fp" inputmode="numeric" placeholder="1234-5678-9012">
+<div class="row"><div><label>What to send</label><select id="kind">
+<option value="theme">A specific colour theme</option><option value="dial">A specific watch dial</option>
+<option value="rtheme">Random locked theme</option><option value="rdial">Random locked watch dial</option><option value="rany">Random locked theme or dial</option>
+<option value="all">Everything, forever</option><option value="pro">Pro (everything) for N days</option><option value="custom">Custom JSON payload</option></select></div>
+<div><label id="plab">Item</label><select id="item"></select><input id="num" type="number" min="1" value="30" style="display:none"></div></div>
+<div class="row"><div><label>Title</label><input id="title" maxlength="80"></div><div><label>Expires if not claimed (optional)</label><input id="exp" type="datetime-local"></div></div>
+<label>Message to the user (optional)</label><input id="message" maxlength="280" placeholder="Enjoy! - Vignesh">
+<label>Payload (filled automatically; edit only for Custom)</label><textarea id="payload"></textarea>
+<div style="margin-top:12px;display:flex;gap:10px;flex-wrap:wrap"><button id="send">Send gift</button><button class="g" id="refresh">Refresh list</button></div><div id="msg"></div></div>
+<div class="card"><h2>Recent gifts</h2><div class="row"><div><label>Filter by gift ID</label><input id="ffp" inputmode="numeric"></div><div><label>Status</label><select id="fst"><option value="">All</option><option value="pending">Waiting</option><option value="claimed">Claimed</option></select></div></div><div id="list" style="margin-top:8px"></div></div>
+</div>
+<script>
+var CAT=__CATALOG__;var $=function(i){return document.getElementById(i)};
+var tok=sessionStorage.getItem('tok')||'';$('tok').value=tok;
+function h(){return{'Authorization':'Bearer '+$('tok').value,'Content-Type':'application/json'}}
+function msg(t,ok){var m=$('msg');m.textContent=t;m.className=ok?'ok':'bad'}
+function items(kind){return (kind==='theme'?CAT.themes:CAT.dials).map(function(x){return '<option value="'+x.id+'">'+x.label+(x.free?' (free)':'')+'</option>'}).join('')}
+function sync(){var k=$('kind').value;var sel=$('item');var num=$('num');sel.style.display=(k==='theme'||k==='dial')?'':'none';num.style.display=(k==='pro')?'':'none';
+$('plab').textContent=k==='pro'?'Days':(k==='theme'||k==='dial')?'Item':'';
+if(k==='theme'||k==='dial'){sel.innerHTML=items(k)}
+var it=sel.value,p={},t='';
+if(k==='theme'){p={unlocks:['theme:'+it]};t='A new theme';}
+else if(k==='dial'){p={unlocks:['dial:'+it]};t='A new watch dial';}
+else if(k==='rtheme'){p={random:{kind:'theme',count:1}};t='A mystery theme';}
+else if(k==='rdial'){p={random:{kind:'dial',count:1}};t='A mystery watch dial';}
+else if(k==='rany'){p={random:{kind:'any',count:1}};t='A mystery gift';}
+else if(k==='all'){p={unlockAll:true};t='Everything unlocked';}
+else if(k==='pro'){p={tier:'pro',durationDays:Number(num.value)||30};t='Pro for '+(num.value||30)+' days';}
+if(k!=='custom'){$('payload').value=JSON.stringify(p);if(!$('title').dataset.edited)$('title').value=t}}
+$('kind').onchange=function(){$('title').dataset.edited='';sync()};$('item').onchange=sync;$('num').oninput=sync;$('title').oninput=function(){$('title').dataset.edited='1'};
+$('tok').onchange=function(){sessionStorage.setItem('tok',$('tok').value);load()};
+$('send').onclick=function(){var body={fingerprint:$('fp').value,category:/^r/.test($('kind').value)?'random_gift':($('kind').value==='pro'?'subscription':'timer_skin'),title:$('title').value,message:$('message').value,payload:$('payload').value};
+if($('exp').value)body.expiresAt=new Date($('exp').value).toISOString();
+fetch('/admin/api/gifts',{method:'POST',headers:h(),body:JSON.stringify(body)}).then(function(r){return r.json().then(function(j){return[r.status,j]})}).then(function(a){if(a[0]===201){msg('Sent to '+a[1].gift.fingerprint+'. It shows up in the app after "Check for gifts".',true);load()}else msg(a[1].error||'Failed',false)}).catch(function(){msg('Network error',false)})};
+$('refresh').onclick=load;$('ffp').oninput=load;$('fst').onchange=load;
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function load(){var q='?status='+$('fst').value+'&fingerprint='+encodeURIComponent($('ffp').value);
+fetch('/admin/api/gifts'+q,{headers:h()}).then(function(r){return r.json().then(function(j){return[r.status,j]})}).then(function(a){if(a[0]!==200){$('st').textContent=a[1].error||'Not authorised';$('list').innerHTML='';return}
+$('st').textContent='Storage: '+a[1].stats.storage+(a[1].stats.storage==='memory'?'  (gifts are lost when the server restarts - set GIFTS_KV_URL / GIFTS_KV_TOKEN)':'')+' | waiting '+a[1].stats.pending+', claimed '+a[1].stats.claimed;
+$('list').innerHTML=a[1].gifts.map(function(g){return '<div class="g1"><div><b>'+esc(g.title)+'</b> <span class="tag '+(g.claimedAt?'c':'')+'">'+(g.claimedAt?'claimed':g.expired?'expired':'waiting')+'</span><br><code>'+esc(g.fingerprint)+' · '+esc(JSON.stringify(g.payload))+'</code></div><button class="d" data-id="'+esc(g.id)+'">Delete</button></div>'}).join('')||'<div style="color:var(--mute)">No gifts yet.</div>';
+Array.prototype.forEach.call(document.querySelectorAll('button.d'),function(b){b.onclick=function(){if(!confirm('Delete this gift?'))return;fetch('/admin/api/gifts/'+b.dataset.id,{method:'DELETE',headers:h()}).then(load)}})})}
+sync();if(tok)load();
+</script></body></html>

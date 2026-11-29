@@ -6,6 +6,7 @@ const logger = require('./logger');
 const metrics = require('./metrics');
 const rooms = require('./rooms');
 const admin = require('./admin');
+const gifts = require('./gifts');
 const landing = require('./landing');
 const staticFiles = require('./static');
 const { HttpError } = require('./errors');
@@ -15,6 +16,7 @@ const limiter = new RateLimiter(config.RATE_LIMIT_PER_MIN);
 const createLimiter = new RateLimiter(config.CREATE_LIMIT_PER_MIN);
 const joinLimiter = new RateLimiter(config.JOIN_LIMIT_PER_MIN);
 const adminLimiter = new RateLimiter(config.ADMIN_LIMIT_PER_MIN);
+const giftLimiter = new RateLimiter(config.GIFT_LIMIT_PER_MIN);
 
 const LANDING_CSP = "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
 const ADMIN_CSP = "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
@@ -127,6 +129,60 @@ async function handle(req, res, ctx) {
     if (rl.limited) throw tooMany(rl.retryAfterSec);
     if (!admin.authorized(req)) throw new HttpError(401, 'Unauthorized');
     return send(req, res, 200, admin.payload());
+  }
+
+  // ---- Developer gifts: admin side (Bearer ADMIN_TOKEN) ----
+  if (method === 'GET' && url.pathname === '/admin/gifts') {
+    ctx.route = 'GET /admin/gifts';
+    if (!admin.enabled()) throw new HttpError(404, 'Not found');
+    return sendHtml(req, res, 200, gifts.PAGE, ADMIN_CSP);
+  }
+
+  if (parts[0] === 'admin' && parts[1] === 'api' && parts[2] === 'gifts') {
+    ctx.route = method + ' /admin/api/gifts';
+    if (!admin.enabled()) throw new HttpError(404, 'Not found');
+    const rl = adminLimiter.hit(ctx.ip, now);
+    if (rl.limited) throw tooMany(rl.retryAfterSec);
+    if (!admin.authorized(req)) throw new HttpError(401, 'Unauthorized');
+    if (method === 'GET' && parts.length === 3) {
+      const fp = url.searchParams.get('fingerprint');
+      const filter = { status: url.searchParams.get('status') || '' };
+      if (fp) {
+        const n = gifts.normalizeFingerprint(fp);
+        if (!n) return send(req, res, 200, { gifts: [], stats: gifts.stats() });
+        filter.fingerprint = n;
+      }
+      return send(req, res, 200, { gifts: gifts.listAll(filter), stats: gifts.stats() });
+    }
+    if (method === 'POST' && parts.length === 3) {
+      const body = await readJson(req, 8192);
+      return send(req, res, 201, { ok: true, gift: gifts.create(body, now) });
+    }
+    if (method === 'DELETE' && parts.length === 4) {
+      if (!gifts.remove(String(parts[3]))) throw new HttpError(404, 'Gift not found');
+      return send(req, res, 200, { ok: true });
+    }
+    throw new HttpError(405, 'Method not allowed');
+  }
+
+  // ---- Developer gifts: phone side. The 12-digit gift ID is the address (cosmetic rewards only). ----
+  if (parts[0] === 'api' && parts[1] === 'gifts' && parts.length >= 3) {
+    ctx.route = method + ' /api/gifts/:id';
+    const rl = giftLimiter.hit(ctx.ip, now);
+    if (rl.limited) throw tooMany(rl.retryAfterSec);
+    const fp = gifts.normalizeFingerprint(String(parts[2]));
+    if (!fp) throw new HttpError(400, 'Gift ID must be 12 digits');
+    if (method === 'GET' && parts.length === 3) {
+      const includeClaimed = url.searchParams.get('includeClaimed') === '1';
+      const list = gifts.list(fp, { includeClaimed, now });
+      return send(req, res, 200, { fingerprint: fp, serverTime: new Date(now).toISOString(), count: list.length, gifts: list });
+    }
+    if (method === 'POST' && parts.length === 4 && parts[3] === 'claim') {
+      const body = await readJson(req);
+      const claimed = gifts.claim(fp, { giftId: typeof body.giftId === 'string' ? body.giftId : null, claimAll: body.claimAll === true, now });
+      return send(req, res, 200, { ok: true, claimedCount: claimed.length, claimed });
+    }
+    throw new HttpError(404, 'Not found');
   }
 
   // Invite page shown in the browser
@@ -264,6 +320,7 @@ const cleanup = setInterval(() => {
   createLimiter.sweep();
   joinLimiter.sweep();
   adminLimiter.sweep();
+  giftLimiter.sweep();
   if (removed > 0) logger.info('expired rooms removed', { removed });
 }, 5 * 60 * 1000);
 cleanup.unref();

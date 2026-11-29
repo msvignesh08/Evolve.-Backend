@@ -94,3 +94,6 @@ Rooms live on one server only, so the plan is a second, independent copy:
 - The server sees room data in memory (it has to), so this is encryption of stored copies, not end-to-end encryption.
 
 **Test it yourself:** Render dashboard > your service > **Manual Deploy > Restart service** (or **Suspend** then **Resume**) while a room is open. After the server is Live again, both phones should still show the room.
+
+## Developer gifts (v2.1)
+The server also delivers themes and watch dials to single phones by 12-digit gift ID, with an admin page at `/admin/gifts`. See `docs/GIFTS_SETUP.md` (set `GIFTS_KV_URL` and `GIFTS_KV_TOKEN` so gifts survive restarts).
