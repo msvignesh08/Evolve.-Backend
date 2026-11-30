@@ -58,6 +58,3 @@ Use `serverNow` to correct for clock differences: `offset = serverNow - deviceNo
 ## Other hosts
 The server is plain Node with no dependencies, so it also runs on Fly.io, Railway, Koyeb or Google Cloud Run (start command `npm start`, listen on `$PORT`).
 Vercel is not a good fit: serverless functions can't keep rooms in memory. Firebase or Supabase would replace this server entirely (realtime instead of polling).
-
-## Web sign-in (password + passkey)
-Set `ADMIN_PASSWORD` (12+ characters). `/admin` then asks for the password and a device passkey (fingerprint, face or screen lock). The first sign-in on a fresh server enrols that device's passkey. Use HTTPS (Render gives you that) or `localhost`; passkeys do not work on plain http elsewhere. Passkeys persist with the same Upstash or file storage as gifts (`PASSKEY_FILE` to choose a path). Without storage they are forgotten on restart and the next sign-in enrols again. With `ADMIN_PASSWORD` set, the bare `ADMIN_TOKEN` is refused unless `ADMIN_ALLOW_TOKEN=1`.
