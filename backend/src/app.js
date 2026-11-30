@@ -6,6 +6,7 @@ const logger = require('./logger');
 const metrics = require('./metrics');
 const rooms = require('./rooms');
 const admin = require('./admin');
+const auth = require('./auth');
 const gifts = require('./gifts');
 const landing = require('./landing');
 const staticFiles = require('./static');
@@ -120,6 +121,17 @@ async function handle(req, res, ctx) {
     ctx.route = 'GET /admin';
     if (!admin.enabled()) throw new HttpError(404, 'Not found');
     return sendHtml(req, res, 200, admin.PAGE, ADMIN_CSP);
+  }
+
+  // ---- Admin sign-in: password, then passkey ----
+  if (method === 'POST' && (url.pathname === '/admin/api/login/start' || url.pathname === '/admin/api/login/finish' || url.pathname === '/admin/api/logout')) {
+    ctx.route = 'POST ' + url.pathname;
+    if (!admin.enabled()) throw new HttpError(404, 'Not found');
+    const rl = adminLimiter.hit(ctx.ip, now);
+    if (rl.limited) throw tooMany(rl.retryAfterSec);
+    if (url.pathname.endsWith('/logout')) { auth.logout(String(req.headers.authorization || '').slice(7)); return send(req, res, 200, { ok: true }); }
+    const body = await readJson(req, 8192);
+    return send(req, res, 200, url.pathname.endsWith('/start') ? await auth.start(req, body) : await auth.finish(req, body));
   }
 
   if (method === 'GET' && url.pathname === '/admin/api/stats') {

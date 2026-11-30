@@ -24,6 +24,10 @@ module.exports = {
   INSTANCE_ID: int(process.env.INSTANCE_ID, 0),
   INSTANCE_COUNT: Math.max(1, int(process.env.INSTANCE_COUNT, 1)),
   ADMIN_TOKEN: process.env.ADMIN_TOKEN || '',
+  // Web sign-in: password (12+ chars) plus a device passkey. When set, the bare ADMIN_TOKEN is refused unless ADMIN_ALLOW_TOKEN=1 (for scripts).
+  ADMIN_PASSWORD: process.env.ADMIN_PASSWORD || '',
+  ADMIN_ALLOW_TOKEN: process.env.ADMIN_ALLOW_TOKEN === '1',
+  PASSKEY_FILE: process.env.PASSKEY_FILE || '',
   // Secret for sealing room backups kept on the phones. Render's generateValue creates it once and keeps it across restarts.
   BACKUP_SECRET: process.env.BACKUP_SECRET || '',
   MAX_RESTORE_BODY: 24 * 1024,

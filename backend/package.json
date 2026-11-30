@@ -7,7 +7,7 @@
   "scripts": {
     "start": "node server.js",
     "lb": "node lb/balancer.js",
-    "test": "node test.js && node test-security.js && node test-cache.js && node test-fuzz.js && node test-lb.js && node test-shutdown.js && node test-restore.js && node test-gifts.js && node test-gifts-kv.js && node test-admin.js && node test-attack.js && node test-gift-signing.js",
+    "test": "node test.js && node test-security.js && node test-cache.js && node test-fuzz.js && node test-lb.js && node test-shutdown.js && node test-restore.js && node test-gifts.js && node test-gifts-kv.js && node test-admin.js && node test-attack.js && node test-gift-signing.js && node test-passkey.js",
     "loadtest": "node loadtest.js"
   },
   "engines": {

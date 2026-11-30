@@ -12,6 +12,9 @@ services:
         generateValue: true
       - key: ADMIN_TOKEN
         sync: false
+      # Web sign-in: password (12+ chars) + device passkey
+      - key: ADMIN_PASSWORD
+        sync: false
       # Gifts survive restarts when these two are set (free Upstash Redis database, see docs/GIFTS_SETUP.md)
       - key: GIFTS_KV_URL
         sync: false

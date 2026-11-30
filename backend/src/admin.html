@@ -93,7 +93,7 @@ nav.tabs{overflow-x:auto;flex-wrap:nowrap}nav.tabs .btn{white-space:nowrap}
 </head>
 <body>
 <div class="gate" id="gate"><div class="panel"><div class="kicker">Restricted</div><h3>Ops dashboard</h3>
-<input id="tok" type="password" placeholder="Admin token" autocomplete="off"><button id="go">Open</button><div class="msg" id="msg"></div></div></div>
+<input id="tok" type="password" placeholder="Admin password" autocomplete="current-password"><button id="go">Continue with passkey</button><div class="msg" id="msg"></div></div></div>
 <div class="wrap">
 <header><div class="brand">Evolve <span>/ Ops</span></div><div class="hbar"><span id="upd"></span><button class="hbtn" id="pause" type="button">Pause</button><button class="hbtn" id="out" type="button">Sign out</button><div class="pill"><span class="dot" id="dot"></span><span id="inst">connecting</span></div></div></header>
 <div class="warn" id="warn" hidden></div>
@@ -168,11 +168,22 @@ $('classes').innerHTML=Object.keys(cl).map(function(k){return'<div class="bar"><
 $('errors').innerHTML=d.errors.length?d.errors.map(function(e){return'<div class="err"><b>'+esc(e.message)+'</b><br><i>'+esc(e.t)+' · '+esc(e.route)+' · id '+esc(e.id)+'</i>'+(e.stack?'<br>'+esc(e.stack).replace(/\n/g,'<br>'):'')+'</div>'}).join(''):'<div class="empty">No errors recorded.</div>';
 if(d.health){H.giftStorage=d.health.giftStorage;H.backupSecretSet=d.health.backupSecretSet;H.giftsSigned=d.health.giftsSigned;healthCards(d.health);warn()}stamp();$('ver').textContent='Evolve server v'+d.version;$('mem').textContent='memory '+d.memory.rssMB+' MB rss · '+d.memory.heapMB+' MB heap';spark(d.requests.perMinute)}
 function loadStats(){fetch('/admin/api/stats',{headers:{Authorization:'Bearer '+token},cache:'no-store'}).then(function(r){
-if(r.status===401){sessionStorage.removeItem('focusos_admin');$('gate').classList.remove('hide');$('msg').textContent='Wrong token.';clearInterval(timer);return null}
+if(r.status===401){sessionStorage.removeItem('focusos_admin');$('gate').classList.remove('hide');$('msg').textContent='Session ended. Sign in again.';clearInterval(timer);return null}
 if(r.status===429){$('msg').textContent='Too many attempts. Wait a minute.';return null}
 if(!r.ok){$('dot').className='dot';return null}return r.json()}).then(function(d){if(d){$('gate').classList.add('hide');render(d)}}).catch(function(){$('dot').className='dot';$('inst').textContent='offline'})}
 
-$('go').onclick=function(){token=$('tok').value.trim();if(!token)return;sessionStorage.setItem('focusos_admin',token);$('msg').textContent='';start()};
+function b64u(buf){var s='',a=new Uint8Array(buf);for(var i=0;i<a.length;i++)s+=String.fromCharCode(a[i]);return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
+function unb64u(t){t=t.replace(/-/g,'+').replace(/_/g,'/');while(t.length%4)t+='=';var s=atob(t),a=new Uint8Array(s.length);for(var i=0;i<s.length;i++)a[i]=s.charCodeAt(i);return a.buffer}
+function post(p,b){return fetch(p,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b),cache:'no-store'}).then(function(r){return r.json().then(function(j){return{ok:r.ok,j:j}})})}
+$('go').onclick=function(){var pw=$('tok').value;if(!pw)return;var m=$('msg'),btn=this;if(!window.PublicKeyCredential){m.textContent='This browser has no passkey support.';return}
+btn.disabled=true;m.textContent='';
+post('/admin/api/login/start',{password:pw}).then(function(a){if(!a.ok)throw new Error(a.j.error||'Sign-in failed');var c=a.j,reg=c.mode==='register';m.textContent=reg?'First sign-in: create a passkey on this device.':'Use your passkey.';
+var pk=reg?navigator.credentials.create({publicKey:{challenge:unb64u(c.challenge),rp:{name:'Evolve Ops',id:c.rpId},user:{id:unb64u(c.user),name:'admin',displayName:'Evolve admin'},pubKeyCredParams:[{type:'public-key',alg:-7}],authenticatorSelection:{residentKey:'preferred',userVerification:'required'},timeout:60000}}):
+navigator.credentials.get({publicKey:{challenge:unb64u(c.challenge),rpId:c.rpId,allowCredentials:c.allow.map(function(i){return{type:'public-key',id:unb64u(i)}}),userVerification:'required',timeout:60000}});
+return pk.then(function(cr){var r=cr.response,b={ticket:c.ticket,id:cr.id,clientDataJSON:b64u(r.clientDataJSON)};
+if(reg){b.authenticatorData=b64u(r.getAuthenticatorData());b.publicKey=b64u(r.getPublicKey())}else{b.authenticatorData=b64u(r.authenticatorData);b.signature=b64u(r.signature)}
+return post('/admin/api/login/finish',b)})}).then(function(a){if(!a.ok)throw new Error(a.j.error||'Passkey rejected');token=a.j.token;sessionStorage.setItem('focusos_admin',token);$('tok').value='';m.textContent='';start()})
+.catch(function(e){m.textContent=e.name==='NotAllowedError'?'Passkey cancelled.':e.message}).then(function(){btn.disabled=false})};
 $('tok').onkeydown=function(e){if(e.key==='Enter')$('go').click()};
 var CAT=__CATALOG__,tab=sessionStorage.getItem('focusos_tab')||'overview',H={},paused=false;
 function stamp(){var d=new Date();$('upd').textContent='Updated '+d.toTimeString().slice(0,8)}
@@ -184,11 +195,11 @@ function healthCards(h){var rows=[['Gift storage',h.giftStorage==='memory'?'Memo
 ['Room backup',h.backupSecretSet?'Secret set':'Not set',h.backupSecretSet],['Gift signing',h.giftsSigned?'On':'Off',h.giftsSigned],['Gifts',h.giftsPending+' waiting · '+h.giftsClaimed+' claimed',true]];
 $('health').innerHTML=rows.map(function(r){return'<div class="chip"><b class="'+(r[2]?'ok':'bad')+'" style="font-size:18px">'+esc(r[1])+'</b><span>'+esc(r[0])+'</span></div>'}).join('')}
 $('pause').onclick=function(){paused=!paused;this.textContent=paused?'Resume':'Pause';this.classList.toggle('on',paused);if(paused)clearInterval(timer);else if(token)start()};
-$('out').onclick=function(){sessionStorage.removeItem('focusos_admin');token='';clearInterval(timer);$('tok').value='';$('gate').classList.remove('hide');$('dot').className='dot';$('inst').textContent='signed out'};
+$('out').onclick=function(){if(token)fetch('/admin/api/logout',{method:'POST',headers:{Authorization:'Bearer '+token}});sessionStorage.removeItem('focusos_admin');token='';clearInterval(timer);$('tok').value='';$('gate').classList.remove('hide');$('dot').className='dot';$('inst').textContent='signed out'};
 $('r_q').oninput=function(){var q=this.value.toLowerCase();Array.prototype.forEach.call($('r_rows').querySelectorAll('tr'),function(tr){tr.style.display=tr.textContent.toLowerCase().indexOf(q)<0?'none':''})};
 new MutationObserver(function(){$('r_q').oninput()}).observe($('r_rows'),{childList:true});
 function api(path,opt){opt=opt||{};opt.headers={'Authorization':'Bearer '+token,'Content-Type':'application/json'};opt.cache='no-store';
-return fetch(path,opt).then(function(r){if(r.status===401){sessionStorage.removeItem('focusos_admin');$('gate').classList.remove('hide');$('msg').textContent='Wrong token.';clearInterval(timer);return{status:401,json:{}}}
+return fetch(path,opt).then(function(r){if(r.status===401){sessionStorage.removeItem('focusos_admin');$('gate').classList.remove('hide');$('msg').textContent='Session ended. Sign in again.';clearInterval(timer);return{status:401,json:{}}}
 if(r.status===429){return{status:429,json:{error:'Too many requests. Wait a minute.'}}}
 return r.json().catch(function(){return{}}).then(function(j){return{status:r.status,json:j}})})}
 function say(id,t,ok){var m=$(id);m.textContent=t;m.className='status '+(ok?'ok':'bad')}

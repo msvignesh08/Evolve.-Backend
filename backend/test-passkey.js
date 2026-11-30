@@ -1,0 +1,31 @@
+'use strict';
+// Simulates a browser passkey (ES256) against the real server: password gate, enrolment, login, replay, wrong key.
+process.env.ADMIN_PASSWORD = 'correct-horse-battery'; process.env.PORT = '0'; process.env.ADMIN_LIMIT_PER_MIN = '1000'; process.env.TRUST_PROXY_HOPS = '0';
+const crypto = require('crypto'); const assert = require('assert');
+const { server: srv } = require('./src/app');
+const sha = (b) => crypto.createHash('sha256').update(b).digest();
+(async () => {
+  await new Promise((r) => srv.listen(0, '127.0.0.1', r));
+  const base = 'http://127.0.0.1:' + srv.address().port, origin = 'http://127.0.0.1:' + srv.address().port;
+  const post = async (p, b, h) => { const r = await fetch(base + p, { method: 'POST', headers: { 'Content-Type': 'application/json', ...h }, body: JSON.stringify(b) }); return { s: r.status, j: await r.json().catch(() => ({})) }; };
+  const kp = crypto.generateKeyPairSync('ec', { namedCurve: 'prime256v1' });
+  const authData = (flags) => Buffer.concat([sha('127.0.0.1'), Buffer.from([flags]), Buffer.alloc(4)]);
+  const cdj = (type, ch) => Buffer.from(JSON.stringify({ type, challenge: ch, origin }));
+  assert.strictEqual((await post('/admin/api/login/start', { password: 'nope' })).s, 401);
+  let st = (await post('/admin/api/login/start', { password: 'correct-horse-battery' })).j; assert.strictEqual(st.mode, 'register');
+  const cd = cdj('webauthn.create', st.challenge);
+  const reg = await post('/admin/api/login/finish', { ticket: st.ticket, id: 'cred1', clientDataJSON: cd.toString('base64url'), authenticatorData: authData(0x45).toString('base64url'), publicKey: kp.publicKey.export({ type: 'spki', format: 'der' }).toString('base64url') });
+  assert.strictEqual(reg.s, 200); const tok = reg.j.token;
+  assert.strictEqual((await fetch(base + '/admin/api/stats', { headers: { Authorization: 'Bearer ' + tok } })).status, 200);
+  assert.strictEqual((await fetch(base + '/admin/api/stats', { headers: { Authorization: 'Bearer wrong' } })).status, 401);
+  const assertion = async (key, ticketRes, flags) => { const c = cdj('webauthn.get', ticketRes.challenge), ad = authData(flags); const sig = crypto.sign('sha256', Buffer.concat([ad, sha(c)]), key);
+    return post('/admin/api/login/finish', { ticket: ticketRes.ticket, id: 'cred1', clientDataJSON: c.toString('base64url'), authenticatorData: ad.toString('base64url'), signature: sig.toString('base64url') }); };
+  st = (await post('/admin/api/login/start', { password: 'correct-horse-battery' })).j; assert.strictEqual(st.mode, 'login'); assert.deepStrictEqual(st.allow, ['cred1']);
+  const good = await assertion(kp.privateKey, st, 0x05); assert.strictEqual(good.s, 200);
+  assert.strictEqual((await assertion(kp.privateKey, st, 0x05)).s, 401, 'ticket is single-use');
+  st = (await post('/admin/api/login/start', { password: 'correct-horse-battery' })).j;
+  assert.strictEqual((await assertion(crypto.generateKeyPairSync('ec', { namedCurve: 'prime256v1' }).privateKey, st, 0x05)).s, 401, 'wrong key');
+  st = (await post('/admin/api/login/start', { password: 'correct-horse-battery' })).j;
+  assert.strictEqual((await assertion(kp.privateKey, st, 0x01)).s, 401, 'needs user verification');
+  console.log('passkey tests passed'); srv.close(); process.exit(0);
+})().catch((e) => { console.error(e); process.exit(1); });

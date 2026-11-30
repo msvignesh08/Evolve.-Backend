@@ -5,17 +5,21 @@ const config = require('./config');
 const metrics = require('./metrics');
 const rooms = require('./rooms');
 const gifts = require('./gifts');
+const auth = require('./auth');
 const { sha256Hex, safeEqualHex } = require('./security');
 
 // One console for everything: overview, rooms and gifts. The gift catalogue is baked into the page so the form can list items.
 const PAGE = fs.readFileSync(path.join(__dirname, 'admin.html'), 'utf8').replace('__CATALOG__', JSON.stringify(gifts.CATALOG).replace(/</g, '\\u003c'));
 
 /** The dashboard is disabled unless a long ADMIN_TOKEN is set. */
-const enabled = () => config.ADMIN_TOKEN.length >= 16;
+const enabled = () => config.ADMIN_TOKEN.length >= 16 || config.ADMIN_PASSWORD.length >= 12;
 
 function authorized(req) {
   const h = req.headers.authorization;
   if (typeof h !== 'string' || !h.startsWith('Bearer ')) return false;
+  if (auth.validSession(h.slice(7))) return true; // password + passkey session
+  if (config.ADMIN_PASSWORD && !config.ADMIN_ALLOW_TOKEN) return false;
+  if (config.ADMIN_TOKEN.length < 16) return false;
   // Compare digests so length differences leak nothing and the comparison is constant-time.
   return safeEqualHex(sha256Hex(h.slice(7)), sha256Hex(config.ADMIN_TOKEN));
 }
