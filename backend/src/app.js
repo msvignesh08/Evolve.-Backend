@@ -131,6 +131,26 @@ async function handle(req, res, ctx) {
     return send(req, res, 200, admin.payload());
   }
 
+  // ---- Admin console: the room server (Bearer ADMIN_TOKEN) ----
+  if (parts[0] === 'admin' && parts[1] === 'api' && parts[2] === 'rooms') {
+    ctx.route = method + ' /admin/api/rooms';
+    if (!admin.enabled()) throw new HttpError(404, 'Not found');
+    const rl = adminLimiter.hit(ctx.ip, now);
+    if (rl.limited) throw tooMany(rl.retryAfterSec);
+    if (!admin.authorized(req)) throw new HttpError(401, 'Unauthorized');
+    if (method === 'GET' && parts.length === 3) {
+      return send(req, res, 200, { rooms: rooms.adminList(now), stats: rooms.stats(), limits: admin.limits() });
+    }
+    if (method === 'POST' && parts.length === 4 && parts[3] === 'close-done') {
+      return send(req, res, 200, { ok: true, closed: rooms.adminCloseDone(now) });
+    }
+    if (method === 'DELETE' && parts.length === 4) {
+      if (!rooms.adminClose(String(parts[3]))) throw new HttpError(404, 'Room not found');
+      return send(req, res, 200, { ok: true });
+    }
+    throw new HttpError(405, 'Method not allowed');
+  }
+
   // ---- Developer gifts: admin side (Bearer ADMIN_TOKEN) ----
   if (method === 'GET' && url.pathname === '/admin/gifts') {
     ctx.route = 'GET /admin/gifts';

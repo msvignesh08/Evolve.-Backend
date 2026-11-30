@@ -41,7 +41,7 @@ Room view: `{code, topic, durationMin, status: lobby|running|done, startAt, endA
 Use `serverNow` to correct for clock differences: `offset = serverNow - deviceNow`, then start your local session at `startAt - offset`.
 
 ## Operations
-- **Ops dashboard**: set `ADMIN_TOKEN` (16+ characters) and open `/admin`. It shows uptime, rooms, requests per minute, latency percentiles, cache hits (304), rate limits and the last 50 errors. No room data is exposed.
+- **Admin console**: set `ADMIN_TOKEN` (16+ characters) and open `/admin`. One page, three tabs. *Overview*: uptime, rooms, requests per minute, latency percentiles, cache hits (304), rate limits and the last 50 errors. *Rooms*: every live room (topic, status, people online, age, idle time), capacity, the server's limits, and buttons to close one room or all finished rooms. Join codes, nicknames and tokens are never shown. *Gifts*: send a theme, dial or Pro to one phone's 12-digit gift ID, and see or delete recent gifts. The old `/admin/gifts` page still works.
 - **Logs**: one JSON line per event; `X-Request-Id` ties a response to its log line. `LOG_LEVEL=debug` logs every request.
 - **Caching**: `GET /rooms/:code` supports `ETag` / `If-None-Match` (304). Only `/static/*` is publicly cacheable.
 - **Load balancer**: `npm run lb` with `TARGETS=...` (see `lb/balancer.js`); instances need `INSTANCE_ID` and `INSTANCE_COUNT`.

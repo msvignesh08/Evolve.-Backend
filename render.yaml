@@ -17,3 +17,6 @@ services:
         sync: false
       - key: GIFTS_KV_TOKEN
         sync: false
+      # Private key that signs gifts (make one with: node tools/make-gift-key.js). Without it the app ignores all gifts.
+      - key: GIFT_SIGNING_KEY
+        sync: false

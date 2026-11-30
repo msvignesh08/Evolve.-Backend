@@ -300,6 +300,59 @@ function restore(blob, headers, now) {
   return { room, member, restored: true };
 }
 
+/** Short opaque handle for a room, so the admin console can act on a room without the real join code ever leaving the server. */
+const adminRef = (code) => sha256Hex('admin-ref:' + code).slice(0, 12);
+
+/**
+ * Rooms for the admin console. No join codes (only a masked hint), nicknames or tokens: just what is needed to see what is
+ * happening and to close a room. Newest activity first.
+ */
+function adminList(now) {
+  const out = [];
+  for (const room of rooms.values()) {
+    refreshRoom(room, now);
+    let online = 0;
+    for (const m of room.members.values()) if (now - m.lastSeen < config.ONLINE_WINDOW_MS) online += 1;
+    out.push({
+      ref: adminRef(room.code),
+      codeHint: room.code.slice(0, 2) + '****',
+      topic: room.topic,
+      status: room.status,
+      durationMin: room.durationMin,
+      members: room.members.size,
+      online,
+      ageMin: Math.max(0, Math.round((now - room.createdAt) / 60000)),
+      idleMin: Math.max(0, Math.round((now - room.lastActive) / 60000)),
+      endsInSec: room.status === 'running' ? Math.max(0, Math.round((room.endAt - now) / 1000)) : null
+    });
+  }
+  return out.sort((a, b) => a.idleMin - b.idleMin);
+}
+
+/** Closes one room by its admin ref. Members find out the next time their app polls (the room is gone). */
+function adminClose(ref) {
+  for (const [code, room] of rooms) {
+    if (adminRef(code) === ref) {
+      rooms.delete(code);
+      return true;
+    }
+  }
+  return false;
+}
+
+/** Closes every finished room. Returns how many were closed. */
+function adminCloseDone(now) {
+  let n = 0;
+  for (const [code, room] of rooms) {
+    refreshRoom(room, now);
+    if (room.status === 'done') {
+      rooms.delete(code);
+      n += 1;
+    }
+  }
+  return n;
+}
+
 function stats() {
   const byStatus = { lobby: 0, running: 0, done: 0 };
   let members = 0;
@@ -312,5 +365,6 @@ function stats() {
 
 module.exports = {
   _rooms: rooms,
-  getRoom, peek, authenticate, view, etagOf, preview, create, join, settings, start, setStatus, leave, cleanup, stats, refreshRoom, sealRoom, restore
+  getRoom, peek, authenticate, view, etagOf, preview, create, join, settings, start, setStatus, leave, cleanup, stats, refreshRoom, sealRoom, restore,
+  adminList, adminClose, adminCloseDone
 };

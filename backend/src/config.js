@@ -31,6 +31,8 @@ module.exports = {
   GIFTS_KV_URL: (process.env.GIFTS_KV_URL || '').replace(/\/+$/, ''),
   GIFTS_KV_TOKEN: process.env.GIFTS_KV_TOKEN || '',
   GIFTS_FILE: process.env.GIFTS_FILE || '',
+  // ECDSA P-256 private key (base64 PKCS8). Gifts are signed with it; the app only unlocks gifts that verify with the matching public key.
+  GIFT_SIGNING_KEY: process.env.GIFT_SIGNING_KEY || '',
   MAX_GIFTS: int(process.env.MAX_GIFTS, 5000),
   GIFT_LIMIT_PER_MIN: int(process.env.GIFT_LIMIT_PER_MIN, 30),
   APP_PACKAGE: process.env.APP_PACKAGE || 'com.phantstrange.evolve',

@@ -50,13 +50,55 @@ button{width:100%;margin-top:12px;padding:14px;border-radius:999px;border:1px so
 .fade{opacity:0;transform:translateY(14px);animation:in .8s cubic-bezier(.2,.8,.2,1) forwards}
 @keyframes in{to{opacity:1;transform:none}}
 @media(max-width:820px){.grid{grid-template-columns:1fr 1fr}.cell{border-bottom:1px solid var(--line);padding-left:0!important}.cols{grid-template-columns:1fr}.lat{grid-template-columns:1fr}}
+
+nav.tabs{display:flex;gap:8px;padding:16px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.btn{width:auto;margin:0;padding:9px 18px;font-size:14px}
+.btn.g{background:transparent;border-color:var(--line);color:var(--ink)}.btn.g.on{background:rgba(10,132,255,.22);border-color:var(--blue)}
+.btn.d{background:transparent;color:var(--red);border-color:var(--red);padding:6px 12px;font-size:13px}
+.tab{display:none}.tab.on{display:block}
+.scroll{overflow-x:auto}
+table.t{width:100%;border-collapse:collapse;font-size:14px;min-width:560px}
+table.t th{text-align:left;color:var(--mute);font-size:11px;letter-spacing:.12em;text-transform:uppercase;font-weight:600;padding:10px 10px 10px 0;border-bottom:1px solid var(--line)}
+table.t td{padding:12px 10px 12px 0;border-bottom:1px solid var(--line);vertical-align:middle}
+.badge{display:inline-block;font-size:11px;padding:2px 9px;border-radius:99px;border:1px solid var(--line);color:var(--mute)}
+.badge.running{color:var(--green);border-color:var(--green)}.badge.lobby{color:var(--amber);border-color:var(--amber)}.badge.claimed{color:var(--green);border-color:var(--green)}
+.card{background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:18px;padding:20px;margin:16px 0}
+.card h3{margin:0 0 12px;font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--mute);font-weight:600}
+label.f{display:block;font-size:12px;color:var(--mute);margin:12px 0 5px}
+select,textarea{width:100%;padding:12px 14px;border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--ink);font:inherit;outline:none}
+select option{background:#15151c;color:#f5f5f7}
+textarea{min-height:70px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.status{margin-top:10px;min-height:20px;font-size:14px}.status.ok{color:var(--green)}.status.bad{color:var(--red)}
+.cap{height:8px;background:rgba(255,255,255,.08);border-radius:8px;overflow:hidden;margin-top:10px}.cap div{height:100%;background:var(--green);transition:width .6s}
+.gl{display:flex;justify-content:space-between;gap:12px;align-items:center;border-top:1px solid var(--line);padding:12px 0}.gl:first-child{border-top:0}
+.gl code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;color:var(--mute);word-break:break-all}
+.hbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:flex-end}
+.hbtn{width:auto;margin:0;padding:6px 14px;font-size:12px;border-radius:999px;background:transparent;border:1px solid var(--line);color:var(--ink)}
+.hbtn.on{border-color:var(--amber);color:var(--amber)}
+#upd{font-size:12px;color:var(--mute);font-variant-numeric:tabular-nums}
+.warn{margin:16px 0 0;padding:12px 16px;border-radius:14px;border:1px solid var(--amber);background:rgba(255,214,10,.08);color:#ffe27a;font-size:14px;line-height:1.5}
+.warn[hidden]{display:none}.warn b{color:var(--amber)}
+.chips{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0 4px}
+.chip{border:1px solid var(--line);border-radius:14px;padding:10px 16px;min-width:92px}
+.chip b{display:block;font-size:26px;letter-spacing:-.02em;font-variant-numeric:tabular-nums}.chip span{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--mute)}
+.btn.s{padding:6px 12px;font-size:12px}
+.gl .acts{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.badge.expired{color:var(--red);border-color:var(--red)}
+.hl{display:grid;grid-template-columns:1fr 1fr;gap:12px}.hl .chip{min-width:0}.hl .ok{color:var(--green)}.hl .bad{color:var(--amber)}
+nav.tabs{overflow-x:auto;flex-wrap:nowrap}nav.tabs .btn{white-space:nowrap}
+@media(max-width:820px){.two{grid-template-columns:1fr}.hl{grid-template-columns:1fr}.wrap{padding:0 16px 60px}header{flex-wrap:wrap;gap:10px}}
 </style>
 </head>
 <body>
 <div class="gate" id="gate"><div class="panel"><div class="kicker">Restricted</div><h3>Ops dashboard</h3>
 <input id="tok" type="password" placeholder="Admin token" autocomplete="off"><button id="go">Open</button><div class="msg" id="msg"></div></div></div>
 <div class="wrap">
-<header><div class="brand">Evolve <span>/ Ops</span></div><div class="pill"><span class="dot" id="dot"></span><span id="inst">connecting</span></div></header>
+<header><div class="brand">Evolve <span>/ Ops</span></div><div class="hbar"><span id="upd"></span><button class="hbtn" id="pause" type="button">Pause</button><button class="hbtn" id="out" type="button">Sign out</button><div class="pill"><span class="dot" id="dot"></span><span id="inst">connecting</span></div></div></header>
+<div class="warn" id="warn" hidden></div>
+<nav class="tabs"><button class="btn g on" data-tab="overview">Overview</button><button class="btn g" data-tab="rooms">Rooms</button><button class="btn g" data-tab="gifts">Gifts</button></nav>
+<div class="tab on" id="tab-overview">
 <div class="hero fade"><div class="kicker"><b>01</b>Uptime</div><div class="mega" id="uptime">–</div><div class="sub" id="heroSub">Live view of this server. Rooms live in memory, so a restart ends open rooms.</div></div>
 <div class="grid fade" style="animation-delay:.1s">
 <div class="cell"><div class="kicker">Active rooms</div><div class="num" id="rooms">0</div></div>
@@ -64,6 +106,7 @@ button{width:100%;margin-top:12px;padding:14px;border-radius:999px;border:1px so
 <div class="cell"><div class="kicker">Requests</div><div class="num" id="reqs">0</div></div>
 <div class="cell"><div class="kicker">Errors</div><div class="num" id="errs">0</div></div>
 </div>
+<section class="fade" style="animation-delay:.15s"><div class="kicker"><b>01</b>Health</div><h2>Is everything set up?</h2><div class="hl" id="health"></div></section>
 <section class="fade" style="animation-delay:.2s"><div class="kicker"><b>02</b>Traffic</div><h2>Requests per minute, last 30 minutes</h2>
 <canvas id="spark"></canvas>
 <div class="cols" style="margin-top:34px"><div><div class="kicker">Top routes</div><div id="routes"></div></div>
@@ -72,6 +115,33 @@ button{width:100%;margin-top:12px;padding:14px;border-radius:999px;border:1px so
 <div class="lat"><div><div class="kicker">p50</div><div class="num" id="p50">0</div></div><div><div class="kicker">p95</div><div class="num" id="p95">0</div></div><div><div class="kicker">p99</div><div class="num" id="p99">0</div></div></div>
 <div class="sub" style="margin-top:14px">Milliseconds, last 500 requests. Caching: <span id="nm">0</span> polls answered with 304 Not Modified. Rate limited: <span id="rl">0</span>.</div></section>
 <section class="fade" style="animation-delay:.4s"><div class="kicker"><b>04</b>Error tracking</div><h2>Recent server errors</h2><div id="errors"><div class="empty">No errors recorded.</div></div></section>
+</div>
+<div class="tab" id="tab-rooms">
+<section style="border:0"><div class="kicker"><b>01</b>Room server</div><h2>Rooms on this server</h2>
+<div class="grid" style="border:0">
+<div class="cell"><div class="kicker">Active rooms</div><div class="num" id="r_active">0</div><div class="cap"><div id="r_cap" style="width:0"></div></div><div class="sub" id="r_capt"></div></div>
+<div class="cell"><div class="kicker">Members</div><div class="num" id="r_members">0</div></div>
+<div class="cell"><div class="kicker">Running</div><div class="num" id="r_running">0</div></div>
+<div class="cell"><div class="kicker">Waiting / finished</div><div class="num" id="r_other">0</div></div></div>
+<div class="actions"><input id="r_q" placeholder="Search topic or status" style="max-width:260px"><button class="btn g" id="r_refresh">Refresh</button><button class="btn d" id="r_closedone">Close all finished rooms</button></div><div class="status" id="r_msg"></div></section>
+<section style="border:0;padding-top:0"><div class="kicker"><b>02</b>Live rooms</div>
+<div class="scroll" style="margin-top:14px"><table class="t"><thead><tr><th>Code</th><th>Topic</th><th>Status</th><th>People</th><th>Length</th><th>Age</th><th>Idle</th><th></th></tr></thead><tbody id="r_rows"></tbody></table></div>
+<div class="sub" style="margin-top:14px">Join codes, nicknames and tokens are never shown here. Closing a room removes it right away; the phones notice on their next refresh.</div></section>
+<section style="border:0;padding-top:0"><div class="kicker"><b>03</b>Server settings</div><div id="r_limits" style="margin-top:14px"></div></section>
+</div>
+<div class="tab" id="tab-gifts">
+<section style="border:0"><div class="kicker"><b>01</b>Developer gifts</div><h2>Send a gift to one phone</h2>
+<div class="sub" id="g_st">Loading</div><div class="chips" id="g_chips"></div>
+<div class="card"><h3>New gift</h3>
+<label class="f">Gift ID (12 digits, spaces or dashes are fine). Several phones: separate IDs with a comma or a new line (up to 20).</label><textarea id="g_fp" rows="2" placeholder="1234-5678-9012" style="min-height:48px"></textarea>
+<div class="two"><div><label class="f">What to send</label><select id="g_kind"><option value="theme">A specific colour theme</option><option value="dial">A specific watch dial</option><option value="rtheme">Random locked theme</option><option value="rdial">Random locked watch dial</option><option value="rany">Random locked theme or dial</option><option value="all">Everything, forever</option><option value="pro">Pro (everything) for N days</option><option value="custom">Custom JSON payload</option></select></div>
+<div><label class="f" id="g_plab">Item</label><select id="g_item"></select><input id="g_num" type="number" min="1" value="30" style="display:none"></div></div>
+<div class="two"><div><label class="f">Title</label><input id="g_title" maxlength="80"></div><div><label class="f">Expires if not claimed (optional)</label><input id="g_exp" type="datetime-local"></div></div>
+<label class="f">Message to the user (optional)</label><input id="g_message" maxlength="280" placeholder="Enjoy! - Vignesh">
+<label class="f">Payload (filled automatically; edit only for Custom)</label><textarea id="g_payload"></textarea>
+<div class="actions"><button class="btn" id="g_send">Send gift</button><button class="btn g" id="g_refresh">Refresh list</button></div><div class="status" id="g_msg"></div></div>
+<div class="card"><h3>Recent gifts</h3><div class="two"><div><label class="f">Filter by gift ID</label><input id="g_ffp" inputmode="numeric"></div><div><label class="f">Status</label><select id="g_fst"><option value="">All</option><option value="pending">Waiting</option><option value="claimed">Claimed</option><option value="expired">Expired</option></select></div></div><div class="actions"><button class="btn g s" id="g_csv" type="button">Download CSV</button></div><div id="g_list" style="margin-top:10px"></div></div>
+</section></div>
 <footer><span id="ver"></span><span id="mem"></span></footer>
 </div>
 <script>
@@ -96,15 +166,91 @@ $('routes').innerHTML=d.topRoutes.map(function(r){return'<div class="row"><span>
 var tot=Math.max(1,d.requests.total),cl=d.requests.byClass,col={'2xx':'#30d158','3xx':'#0a84ff','4xx':'#ffd60a','5xx':'#ff453a'};
 $('classes').innerHTML=Object.keys(cl).map(function(k){return'<div class="bar"><span>'+k+'</span><div class="track"><div class="fill" style="width:'+(cl[k]/tot*100)+'%;background:'+col[k]+'"></div></div><span>'+cl[k].toLocaleString()+'</span></div>'}).join('');
 $('errors').innerHTML=d.errors.length?d.errors.map(function(e){return'<div class="err"><b>'+esc(e.message)+'</b><br><i>'+esc(e.t)+' · '+esc(e.route)+' · id '+esc(e.id)+'</i>'+(e.stack?'<br>'+esc(e.stack).replace(/\n/g,'<br>'):'')+'</div>'}).join(''):'<div class="empty">No errors recorded.</div>';
-$('ver').textContent='Evolve server v'+d.version;$('mem').textContent='memory '+d.memory.rssMB+' MB rss · '+d.memory.heapMB+' MB heap';spark(d.requests.perMinute)}
-function load(){fetch('/admin/api/stats',{headers:{Authorization:'Bearer '+token},cache:'no-store'}).then(function(r){
+if(d.health){H.giftStorage=d.health.giftStorage;H.backupSecretSet=d.health.backupSecretSet;H.giftsSigned=d.health.giftsSigned;healthCards(d.health);warn()}stamp();$('ver').textContent='Evolve server v'+d.version;$('mem').textContent='memory '+d.memory.rssMB+' MB rss · '+d.memory.heapMB+' MB heap';spark(d.requests.perMinute)}
+function loadStats(){fetch('/admin/api/stats',{headers:{Authorization:'Bearer '+token},cache:'no-store'}).then(function(r){
 if(r.status===401){sessionStorage.removeItem('focusos_admin');$('gate').classList.remove('hide');$('msg').textContent='Wrong token.';clearInterval(timer);return null}
 if(r.status===429){$('msg').textContent='Too many attempts. Wait a minute.';return null}
 if(!r.ok){$('dot').className='dot';return null}return r.json()}).then(function(d){if(d){$('gate').classList.add('hide');render(d)}}).catch(function(){$('dot').className='dot';$('inst').textContent='offline'})}
-function start(){clearInterval(timer);load();timer=setInterval(load,3000)}
+
 $('go').onclick=function(){token=$('tok').value.trim();if(!token)return;sessionStorage.setItem('focusos_admin',token);$('msg').textContent='';start()};
 $('tok').onkeydown=function(e){if(e.key==='Enter')$('go').click()};
-if(token){start()}
+var CAT=__CATALOG__,tab=sessionStorage.getItem('focusos_tab')||'overview',H={},paused=false;
+function stamp(){var d=new Date();$('upd').textContent='Updated '+d.toTimeString().slice(0,8)}
+function warn(){var w=[];if(H.giftStorage==='memory')w.push('<b>Gifts are not saved.</b> They disappear when this server restarts. Set GIFTS_KV_URL and GIFTS_KV_TOKEN on Render.');
+if(H.giftsSigned===false)w.push('<b>Gifts are not signed.</b> Set GIFT_SIGNING_KEY on Render. Without it the app will ignore every gift.');
+if(H.backupSecretSet===false)w.push('<b>BACKUP_SECRET is missing or too short.</b> Rooms will not survive a restart. Use 32 or more random characters.');
+var el=$('warn');el.hidden=!w.length;el.innerHTML=w.join('<br>')}
+function healthCards(h){var rows=[['Gift storage',h.giftStorage==='memory'?'Memory only':h.giftStorage==='upstash'?'Upstash (saved)':'File (saved)',h.giftStorage!=='memory'],
+['Room backup',h.backupSecretSet?'Secret set':'Not set',h.backupSecretSet],['Gift signing',h.giftsSigned?'On':'Off',h.giftsSigned],['Gifts',h.giftsPending+' waiting · '+h.giftsClaimed+' claimed',true]];
+$('health').innerHTML=rows.map(function(r){return'<div class="chip"><b class="'+(r[2]?'ok':'bad')+'" style="font-size:18px">'+esc(r[1])+'</b><span>'+esc(r[0])+'</span></div>'}).join('')}
+$('pause').onclick=function(){paused=!paused;this.textContent=paused?'Resume':'Pause';this.classList.toggle('on',paused);if(paused)clearInterval(timer);else if(token)start()};
+$('out').onclick=function(){sessionStorage.removeItem('focusos_admin');token='';clearInterval(timer);$('tok').value='';$('gate').classList.remove('hide');$('dot').className='dot';$('inst').textContent='signed out'};
+$('r_q').oninput=function(){var q=this.value.toLowerCase();Array.prototype.forEach.call($('r_rows').querySelectorAll('tr'),function(tr){tr.style.display=tr.textContent.toLowerCase().indexOf(q)<0?'none':''})};
+new MutationObserver(function(){$('r_q').oninput()}).observe($('r_rows'),{childList:true});
+function api(path,opt){opt=opt||{};opt.headers={'Authorization':'Bearer '+token,'Content-Type':'application/json'};opt.cache='no-store';
+return fetch(path,opt).then(function(r){if(r.status===401){sessionStorage.removeItem('focusos_admin');$('gate').classList.remove('hide');$('msg').textContent='Wrong token.';clearInterval(timer);return{status:401,json:{}}}
+if(r.status===429){return{status:429,json:{error:'Too many requests. Wait a minute.'}}}
+return r.json().catch(function(){return{}}).then(function(j){return{status:r.status,json:j}})})}
+function say(id,t,ok){var m=$(id);m.textContent=t;m.className='status '+(ok?'ok':'bad')}
+function mins(m){return m>=60?Math.floor(m/60)+'h '+(m%60)+'m':m+'m'}
+/* ---------- Rooms ---------- */
+function loadRooms(){api('/admin/api/rooms').then(function(a){if(a.status!==200){if(a.status!==401)say('r_msg',a.json.error||'Could not load rooms',false);return}
+$('gate').classList.add('hide');$('dot').className='dot live';var d=a.json,l=d.limits,st=d.stats;H.giftStorage=l.giftStorage;stamp();warn();
+$('r_active').textContent=st.active;$('r_members').textContent=st.members;$('r_running').textContent=st.byStatus.running||0;$('r_other').textContent=(st.byStatus.lobby||0)+' / '+(st.byStatus.done||0);
+var pct=Math.min(100,st.active/Math.max(1,l.maxRooms)*100);$('r_cap').style.width=pct+'%';$('r_cap').style.background=pct>85?'#ff453a':pct>60?'#ffd60a':'#30d158';$('r_capt').textContent=st.active+' of '+l.maxRooms+' rooms used';
+$('r_rows').innerHTML=d.rooms.map(function(r){var t=r.status==='running'?'running, '+Math.floor(r.endsInSec/60)+'m left':r.status==='lobby'?'lobby':'finished';
+return'<tr><td><code>'+esc(r.codeHint)+'</code></td><td>'+esc(r.topic)+'</td><td><span class="badge '+esc(r.status)+'">'+esc(t)+'</span></td><td>'+r.online+' online / '+r.members+'</td><td>'+r.durationMin+'m</td><td>'+mins(r.ageMin)+'</td><td>'+mins(r.idleMin)+'</td><td><button class="btn d" data-ref="'+esc(r.ref)+'">Close</button></td></tr>'}).join('')||'<tr><td colspan="8" class="empty">No rooms right now.</td></tr>';
+var rows=[['Most rooms at once',l.maxRooms],['Most people per room',l.maxMembers],['Room removed after being idle',mins(l.idleTtlMin)],['Finished room removed after',mins(l.doneTtlMin)],['Start countdown',l.startDelaySec+' s'],['Requests per minute, per phone',l.ratePerMin],['New rooms per minute, per phone',l.createPerMin],['Joins per minute, per phone',l.joinPerMin],['Gift storage',l.giftStorage+' ('+l.giftsTotal+' gifts)']];
+$('r_limits').innerHTML=rows.map(function(x){return'<div class="row"><span>'+esc(x[0])+'</span><span>'+esc(x[1])+'</span></div>'}).join('')}).catch(function(){$('dot').className='dot';say('r_msg','Network error',false)})}
+$('r_rows').onclick=function(e){var b=e.target.closest('button[data-ref]');if(!b)return;if(!confirm('Close this room now? Everyone in it will lose it.'))return;
+api('/admin/api/rooms/'+encodeURIComponent(b.dataset.ref),{method:'DELETE'}).then(function(a){say('r_msg',a.status===200?'Room closed.':(a.json.error||'Failed'),a.status===200);loadRooms()})};
+$('r_closedone').onclick=function(){if(!confirm('Close every finished room?'))return;api('/admin/api/rooms/close-done',{method:'POST',body:'{}'}).then(function(a){say('r_msg',a.status===200?'Closed '+a.json.closed+' finished room(s).':(a.json.error||'Failed'),a.status===200);loadRooms()})};
+$('r_refresh').onclick=loadRooms;
+/* ---------- Gifts ---------- */
+function items(kind){return(kind==='theme'?CAT.themes:CAT.dials).map(function(x){return'<option value="'+esc(x.id)+'">'+esc(x.label)+(x.free?' (free)':'')+'</option>'}).join('')}
+function giftSync(){var k=$('g_kind').value,sel=$('g_item'),num=$('g_num');sel.style.display=(k==='theme'||k==='dial')?'':'none';num.style.display=k==='pro'?'':'none';
+$('g_plab').textContent=k==='pro'?'Days':(k==='theme'||k==='dial')?'Item':'';if(k==='theme'||k==='dial')sel.innerHTML=items(k);
+var it=sel.value,p={},t='';
+if(k==='theme'){p={unlocks:['theme:'+it]};t='A new theme'}else if(k==='dial'){p={unlocks:['dial:'+it]};t='A new watch dial'}
+else if(k==='rtheme'){p={random:{kind:'theme',count:1}};t='A mystery theme'}else if(k==='rdial'){p={random:{kind:'dial',count:1}};t='A mystery watch dial'}
+else if(k==='rany'){p={random:{kind:'any',count:1}};t='A mystery gift'}else if(k==='all'){p={unlockAll:true};t='Everything unlocked'}
+else if(k==='pro'){p={tier:'pro',durationDays:Number(num.value)||30};t='Pro for '+(num.value||30)+' days'}
+if(k!=='custom'){$('g_payload').value=JSON.stringify(p);if(!$('g_title').dataset.edited)$('g_title').value=t}}
+$('g_kind').onchange=function(){$('g_title').dataset.edited='';giftSync()};$('g_item').onchange=giftSync;$('g_num').oninput=giftSync;$('g_title').oninput=function(){$('g_title').dataset.edited='1'};
+$('g_send').onclick=function(){var k=$('g_kind').value,ids=$('g_fp').value.split(/[,;\n]+/).map(function(x){return x.trim()}).filter(Boolean);
+if(!ids.length){say('g_msg','Enter at least one gift ID.',false);return}if(ids.length>20){say('g_msg','Up to 20 IDs at a time.',false);return}
+var base={category:/^r/.test(k)?'random_gift':(k==='pro'?'subscription':'timer_skin'),title:$('g_title').value,message:$('g_message').value,payload:$('g_payload').value};
+if($('g_exp').value)base.expiresAt=new Date($('g_exp').value).toISOString();
+var ok=0,fails=[],btn=$('g_send');btn.disabled=true;
+(function next(i){if(i>=ids.length){btn.disabled=false;
+if(!fails.length)say('g_msg','Sent '+ok+' gift'+(ok===1?'':'s')+'. It shows up in the app after "Check for gifts".',true);
+else say('g_msg','Sent '+ok+' of '+ids.length+'. Failed: '+fails.join('; '),false);loadGifts();return}
+var body=JSON.parse(JSON.stringify(base));body.fingerprint=ids[i];
+api('/admin/api/gifts',{method:'POST',body:JSON.stringify(body)}).then(function(a){if(a.status===201)ok++;else fails.push(ids[i]+' ('+(a.json.error||a.status)+')');next(i+1)}).catch(function(){fails.push(ids[i]+' (network)');next(i+1)})})(0)};
+$('g_refresh').onclick=loadGifts;$('g_ffp').oninput=loadGifts;$('g_fst').onchange=loadGifts;
+var lastGifts=[];
+function giftState(g){return g.claimedAt?'claimed':g.expired?'expired':'waiting'}
+function copyText(t){if(navigator.clipboard&&navigator.clipboard.writeText){return navigator.clipboard.writeText(t).catch(function(){window.prompt('Copy:',t)})}window.prompt('Copy:',t);return Promise.resolve()}
+function loadGifts(){api('/admin/api/gifts?status='+encodeURIComponent($('g_fst').value)+'&fingerprint='+encodeURIComponent($('g_ffp').value)).then(function(a){if(a.status!==200){if(a.status!==401)$('g_st').textContent=a.json.error||'Could not load gifts';return}
+$('gate').classList.add('hide');var d=a.json,st=d.stats;H.giftStorage=st.storage;stamp();warn();
+$('g_st').textContent='Storage: '+st.storage+(st.storage==='memory'?' (gifts are lost when the server restarts; set GIFTS_KV_URL and GIFTS_KV_TOKEN)':'');
+$('g_chips').innerHTML=[['Waiting',st.pending],['Claimed',st.claimed],['Expired',st.expired||0],['Total',st.total]].map(function(c){return'<div class="chip"><b>'+c[1]+'</b><span>'+c[0]+'</span></div>'}).join('');
+lastGifts=d.gifts;
+$('g_list').innerHTML=d.gifts.map(function(g,i){var t=giftState(g);return'<div class="gl"><div><b>'+esc(g.title)+'</b> <span class="badge '+t+'">'+t+'</span><br><code>'+esc(g.fingerprint)+' · '+esc(JSON.stringify(g.payload))+'</code><br><code>sent '+esc(g.createdAt.slice(0,16).replace('T',' '))+(g.claimedAt?' · claimed '+esc(g.claimedAt.slice(0,16).replace('T',' ')):'')+(g.expiresAt&&!g.claimedAt?' · expires '+esc(g.expiresAt.slice(0,16).replace('T',' ')):'')+'</code></div><div class="acts"><button class="btn g s" data-act="copy" data-i="'+i+'">Copy ID</button><button class="btn g s" data-act="reuse" data-i="'+i+'">Reuse</button><button class="btn d" data-act="del" data-id="'+esc(g.id)+'">Delete</button></div></div>'}).join('')||'<div class="empty">No gifts yet.</div>'}).catch(function(){say('g_msg','Network error',false)})}
+$('g_list').onclick=function(e){var b=e.target.closest('button[data-act]');if(!b)return;var act=b.dataset.act,g=lastGifts[Number(b.dataset.i)];
+if(act==='copy'&&g){copyText(g.fingerprint);b.textContent='Copied';setTimeout(function(){b.textContent='Copy ID'},1200);return}
+if(act==='reuse'&&g){$('g_kind').value='custom';$('g_title').dataset.edited='1';$('g_title').value=g.title;$('g_message').value=g.message||'';$('g_payload').value=JSON.stringify(g.payload);$('g_fp').value='';giftSync();$('g_payload').value=JSON.stringify(g.payload);$('g_fp').focus();window.scrollTo({top:0,behavior:'smooth'});say('g_msg','Loaded "'+g.title+'". Type the new gift ID(s) and send.',true);return}
+if(act==='del'){if(!confirm('Delete this gift? A phone that already claimed it keeps it.'))return;api('/admin/api/gifts/'+encodeURIComponent(b.dataset.id),{method:'DELETE'}).then(loadGifts)}};
+$('g_csv').onclick=function(){var rows=[['gift_id','state','title','payload','message','created','claimed','expires']].concat(lastGifts.map(function(g){return[g.fingerprint,giftState(g),g.title,JSON.stringify(g.payload),g.message||'',g.createdAt,g.claimedAt||'',g.expiresAt||'']}));
+var csv=rows.map(function(r){return r.map(function(c){c=String(c);if(/^[=+\-@]/.test(c))c="'"+c;return'"'+c.replace(/"/g,'""')+'"'}).join(',')}).join('\r\n');
+var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='evolve-gifts.csv';document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},500)};
+/* ---------- Tabs ---------- */
+function load(){if(tab==='rooms')loadRooms();else if(tab==='gifts')loadGifts();else loadStats()}
+function start(){clearInterval(timer);load();if(!paused)timer=setInterval(load,tab==='gifts'?8000:3000)}
+function setTab(t){tab=t;sessionStorage.setItem('focusos_tab',t);Array.prototype.forEach.call(document.querySelectorAll('.tab'),function(d){d.classList.toggle('on',d.id==='tab-'+t)});
+Array.prototype.forEach.call(document.querySelectorAll('nav.tabs button'),function(b){b.classList.toggle('on',b.dataset.tab===t)});if(token)start()}
+Array.prototype.forEach.call(document.querySelectorAll('nav.tabs button'),function(b){b.onclick=function(){setTab(b.dataset.tab)}});
+giftSync();setTab(['overview','rooms','gifts'].indexOf(tab)<0?'overview':tab);
 })();
 </script>
 </body>

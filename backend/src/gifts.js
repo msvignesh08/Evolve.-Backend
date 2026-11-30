@@ -100,8 +100,28 @@ async function flush() {
 }
 
 // ---------- logic ----------
+// ---------- signing ----------
+// Without this anyone could run their own copy of this server and unlock every theme and dial. The app only honours a gift whose
+// signature verifies with the public key built into it, and the signature covers the device ID, so a gift cannot be moved to another phone.
+const signingKey = (() => {
+  if (!config.GIFT_SIGNING_KEY) return null;
+  try {
+    return crypto.createPrivateKey({ key: Buffer.from(config.GIFT_SIGNING_KEY, 'base64'), format: 'der', type: 'pkcs8' });
+  } catch (e) {
+    logger.error('GIFT_SIGNING_KEY is invalid, gifts will be unsigned', { message: String(e && e.message) });
+    return null;
+  }
+})();
+const signingEnabled = () => signingKey !== null;
+
+/** The exact bytes that are signed. The app builds the same string (GiftVerifier.message in Gifts.kt). */
+const signingMessage = (g, payloadJson) => ['evolve-gift-v1', g.id, g.fingerprint, g.category, g.expiresAt || '', payloadJson].join('\n');
+
 function publicView(g) {
-  return { id: g.id, fingerprint: g.fingerprint, category: g.category, title: g.title, message: g.message, payload: g.payload, createdAt: g.createdAt, expiresAt: g.expiresAt, claimedAt: g.claimedAt, sender: g.sender };
+  const payloadJson = JSON.stringify(g.payload);
+  const view = { id: g.id, fingerprint: g.fingerprint, category: g.category, title: g.title, message: g.message, payload: g.payload, payloadJson, createdAt: g.createdAt, expiresAt: g.expiresAt, claimedAt: g.claimedAt, sender: g.sender, sig: null };
+  if (signingKey) view.sig = crypto.sign('sha256', Buffer.from(signingMessage(g, payloadJson), 'utf8'), signingKey).toString('base64');
+  return view;
 }
 
 function list(fingerprint, opts) {
@@ -180,6 +200,7 @@ function listAll(filter) {
     if (f.fingerprint && g.fingerprint !== f.fingerprint) return false;
     if (f.status === 'pending' && (g.claimedAt || isExpired(g, now))) return false;
     if (f.status === 'claimed' && !g.claimedAt) return false;
+    if (f.status === 'expired' && (g.claimedAt || !isExpired(g, now))) return false;
     return true;
   }).slice(-200).reverse().map((g) => Object.assign(publicView(g), { expired: !g.claimedAt && isExpired(g, now) }));
 }
@@ -194,10 +215,10 @@ function remove(id) {
 
 function stats() {
   const now = Date.now();
-  return { total: gifts.length, pending: gifts.filter((g) => !g.claimedAt && !isExpired(g, now)).length, claimed: gifts.filter((g) => g.claimedAt).length, storage: backend(), loaded };
+  return { total: gifts.length, pending: gifts.filter((g) => !g.claimedAt && !isExpired(g, now)).length, claimed: gifts.filter((g) => g.claimedAt).length, expired: gifts.filter((g) => !g.claimedAt && isExpired(g, now)).length, storage: backend(), loaded };
 }
 
 /** Test helper. */
 function reset() { gifts = []; }
 
-module.exports = { init: load, flush, list, claim, create, listAll, remove, stats, normalizeFingerprint, reset, CATALOG, CATEGORIES, PAGE };
+module.exports = { signingEnabled, signingMessage, init: load, flush, list, claim, create, listAll, remove, stats, normalizeFingerprint, reset, CATALOG, CATEGORIES, PAGE };

@@ -67,7 +67,8 @@ function proxy(req, res, target) {
 
 const server = http.createServer((req, res) => {
   if (req.url === '/lb/status') {
-    return json(res, 200, { targets: targets.map((t, i) => ({ instance: i, letter: ALPHA[i], url: t.url.origin, healthy: t.healthy, served: t.served })) });
+    // Internal addresses are never shown to the public: only health and counts.
+    return json(res, 200, { targets: targets.map((t, i) => ({ instance: i, letter: ALPHA[i], healthy: t.healthy, served: t.served })) });
   }
   const m = roomPath.exec(req.url || '');
   if (m) {
