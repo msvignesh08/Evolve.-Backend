@@ -112,7 +112,9 @@ async function main() {
 
   // catalog matches the app
   assert.strictEqual(gifts.CATALOG.dials.length, 20);
-  assert.strictEqual(gifts.CATALOG.themes.filter((t) => t.free).length, 5);
+  assert.strictEqual(gifts.CATALOG.themes.filter((t) => t.free).length, 3);
+  assert.deepStrictEqual(gifts.CATALOG.themes.filter((t) => t.free).map((t) => t.id), ['ios', 'violet', 'teal']);
+  assert.ok(gifts.CATALOG.themes.some((t) => t.id === 'clay') && gifts.CATALOG.themes.some((t) => t.id === 'paper'), 'light themes are in the catalog');
 
   fs.unlinkSync(process.env.GIFTS_FILE);
   server.close();

@@ -66,7 +66,7 @@ async function main() {
   // 4. admin dashboard
   r = await call('GET', '/admin', xff('7.7.7.7'));
   assert.strictEqual(r.status, 200);
-  assert.ok(r.body.includes('Ops dashboard') && r.headers['content-security-policy'].includes("connect-src 'self'"));
+  assert.ok(r.body.includes('Ops console') && r.headers['content-security-policy'].includes("connect-src 'self'"));
   r = await call('GET', '/admin/api/stats', xff('7.7.7.7'));
   assert.strictEqual(r.status, 401);
   r = await call('GET', '/admin/api/stats', Object.assign(xff('7.7.7.7'), { Authorization: 'Bearer wrong' }));

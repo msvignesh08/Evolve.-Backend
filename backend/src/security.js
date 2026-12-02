@@ -69,6 +69,14 @@ class RateLimiter {
     return { limited: h.count > this.limit, retryAfterSec: Math.max(1, Math.ceil((h.resetAt - now) / 1000)) };
   }
 
+  /** Is this key already over its limit? Does not count a hit. */
+  isLimited(key, now) {
+    now = now || Date.now();
+    const h = this.hits.get(key);
+    if (!h || now >= h.resetAt) return { limited: false, retryAfterSec: 1 };
+    return { limited: h.count >= this.limit, retryAfterSec: Math.max(1, Math.ceil((h.resetAt - now) / 1000)) };
+  }
+
   sweep(now) {
     now = now || Date.now();
     for (const [k, h] of this.hits) if (now >= h.resetAt) this.hits.delete(k);

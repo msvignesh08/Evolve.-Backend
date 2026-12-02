@@ -23,7 +23,7 @@
   {
    "id": "green",
    "label": "Green",
-   "free": true
+   "free": false
   },
   {
    "id": "orange",
@@ -33,7 +33,7 @@
   {
    "id": "pink",
    "label": "Pink",
-   "free": true
+   "free": false
   },
   {
    "id": "sage",
@@ -133,6 +133,16 @@
   {
    "id": "sunset",
    "label": "Sunset",
+   "free": false
+  },
+  {
+   "id": "clay",
+   "label": "Ivory & Clay",
+   "free": false
+  },
+  {
+   "id": "paper",
+   "label": "Paper White",
    "free": false
   }
  ],

@@ -6,6 +6,7 @@ const metrics = require('./metrics');
 const rooms = require('./rooms');
 const gifts = require('./gifts');
 const { sha256Hex, safeEqualHex } = require('./security');
+const passkeys = require('./passkeys');
 
 // One console for everything: overview, rooms and gifts. The gift catalogue is baked into the page so the form can list items.
 const PAGE = fs.readFileSync(path.join(__dirname, 'admin.html'), 'utf8').replace('__CATALOG__', JSON.stringify(gifts.CATALOG).replace(/</g, '\\u003c'));
@@ -16,8 +17,10 @@ const enabled = () => config.ADMIN_TOKEN.length >= 16;
 function authorized(req) {
   const h = req.headers.authorization;
   if (typeof h !== 'string' || !h.startsWith('Bearer ')) return false;
-  // Compare digests so length differences leak nothing and the comparison is constant-time.
-  return safeEqualHex(sha256Hex(h.slice(7)), sha256Hex(config.ADMIN_TOKEN));
+  const given = h.slice(7);
+  // A signed session from a passkey login, or the admin token itself. Digests are compared so length leaks nothing and timing is constant.
+  if (given.startsWith('s1.')) return passkeys.sessionValid(given, Date.now());
+  return safeEqualHex(sha256Hex(given), sha256Hex(config.ADMIN_TOKEN));
 }
 
 /** Aggregates only. No room codes, nicknames or tokens ever appear here. */
@@ -36,7 +39,9 @@ function payload() {
     giftsClaimed: g.claimed,
     giftsExpired: g.expired,
     giftsSigned: gifts.signingEnabled(),
-    backupSecretSet: config.BACKUP_SECRET.length >= 32
+    backupSecretSet: config.BACKUP_SECRET.length >= 32,
+    passkeys: passkeys.count(),
+    passkeyStorage: passkeys.storage()
   };
   return snap;
 }

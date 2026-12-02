@@ -10,6 +10,7 @@ const logger = require('./src/logger');
 const metrics = require('./src/metrics');
 const { server } = require('./src/app');
 const gifts = require('./src/gifts');
+const passkeys = require('./src/passkeys');
 
 let shuttingDown = false;
 function shutdown(code, reason) {
@@ -35,6 +36,7 @@ if (require.main === module) {
     metrics.recordError(err, { route: 'process' });
     shutdown(1, 'unhandledRejection');
   });
+  passkeys.init();
   gifts.init(); // loads saved gifts in the background; requests before it finishes simply see none
   server.listen(config.PORT, '0.0.0.0', () => {
     logger.info('listening', { port: config.PORT, version: config.VERSION, instance: config.INSTANCE_ID, of: config.INSTANCE_COUNT });

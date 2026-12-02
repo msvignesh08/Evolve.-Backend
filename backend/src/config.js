@@ -24,6 +24,8 @@ module.exports = {
   INSTANCE_ID: int(process.env.INSTANCE_ID, 0),
   INSTANCE_COUNT: Math.max(1, int(process.env.INSTANCE_COUNT, 1)),
   ADMIN_TOKEN: process.env.ADMIN_TOKEN || '',
+  // Where passkeys are kept when GIFTS_KV_* is not set (defaults to passkeys.json next to GIFTS_FILE; memory only if neither is set).
+  PASSKEYS_FILE: process.env.PASSKEYS_FILE || '',
   // Secret for sealing room backups kept on the phones. Render's generateValue creates it once and keeps it across restarts.
   BACKUP_SECRET: process.env.BACKUP_SECRET || '',
   MAX_RESTORE_BODY: 24 * 1024,

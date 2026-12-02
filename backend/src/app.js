@@ -6,6 +6,7 @@ const logger = require('./logger');
 const metrics = require('./metrics');
 const rooms = require('./rooms');
 const admin = require('./admin');
+const passkeys = require('./passkeys');
 const gifts = require('./gifts');
 const landing = require('./landing');
 const staticFiles = require('./static');
@@ -15,11 +16,27 @@ const { RateLimiter, clientIp, ipHash, securityHeaders } = require('./security')
 const limiter = new RateLimiter(config.RATE_LIMIT_PER_MIN);
 const createLimiter = new RateLimiter(config.CREATE_LIMIT_PER_MIN);
 const joinLimiter = new RateLimiter(config.JOIN_LIMIT_PER_MIN);
-const adminLimiter = new RateLimiter(config.ADMIN_LIMIT_PER_MIN);
+// Wrong admin credentials are limited hard (brute force). Signed-in requests only have a generous cap, so the dashboard can refresh every few seconds.
+const adminFailLimiter = new RateLimiter(config.ADMIN_LIMIT_PER_MIN);
+const adminUseLimiter = new RateLimiter(600);
+const passkeyLimiter = new RateLimiter(30);
 const giftLimiter = new RateLimiter(config.GIFT_LIMIT_PER_MIN);
 
 const LANDING_CSP = "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
 const ADMIN_CSP = "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
+
+/** Throws unless the request carries the admin token or a passkey session. */
+function adminGate(req, ctx, now) {
+  const blocked = adminFailLimiter.isLimited(ctx.ip, now);
+  if (blocked.limited) throw tooMany(blocked.retryAfterSec);
+  if (admin.authorized(req)) {
+    const rl = adminUseLimiter.hit(ctx.ip, now);
+    if (rl.limited) throw tooMany(rl.retryAfterSec);
+    return;
+  }
+  const f = adminFailLimiter.hit(ctx.ip, now);
+  throw f.limited ? tooMany(f.retryAfterSec) : new HttpError(401, 'Unauthorized');
+}
 
 function pickRequestId(req) {
   const h = req.headers['x-request-id'];
@@ -125,19 +142,68 @@ async function handle(req, res, ctx) {
   if (method === 'GET' && url.pathname === '/admin/api/stats') {
     ctx.route = 'GET /admin/api/stats';
     if (!admin.enabled()) throw new HttpError(404, 'Not found');
-    const rl = adminLimiter.hit(ctx.ip, now);
-    if (rl.limited) throw tooMany(rl.retryAfterSec);
-    if (!admin.authorized(req)) throw new HttpError(401, 'Unauthorized');
+    adminGate(req, ctx, now);
     return send(req, res, 200, admin.payload());
+  }
+
+  // ---- Admin console: passkeys (WebAuthn). Login endpoints are public but rate limited; registering needs an admin. ----
+  if (parts[0] === 'admin' && parts[1] === 'api' && parts[2] === 'passkey') {
+    ctx.route = method + ' /admin/api/passkey';
+    if (!admin.enabled()) throw new HttpError(404, 'Not found');
+    const sub = parts.slice(3).join('/');
+    if (method === 'GET' && sub === 'status') {
+      const rl = passkeyLimiter.hit(ctx.ip, now);
+      if (rl.limited) throw tooMany(rl.retryAfterSec);
+      return send(req, res, 200, { available: passkeys.count() > 0 });
+    }
+    if (method === 'POST' && sub === 'login/options') {
+      const rl = passkeyLimiter.hit(ctx.ip, now);
+      if (rl.limited) throw tooMany(rl.retryAfterSec);
+      let opts = null;
+      try { opts = passkeys.loginOptions(req, now); } catch (e) { opts = null; }
+      if (!opts) throw new HttpError(404, 'No passkey is set up');
+      return send(req, res, 200, opts);
+    }
+    if (method === 'POST' && sub === 'login/verify') {
+      const blocked = adminFailLimiter.isLimited(ctx.ip, now);
+      if (blocked.limited) throw tooMany(blocked.retryAfterSec);
+      const body = await readJson(req, 8192);
+      try {
+        return send(req, res, 200, await passkeys.finishLogin(req, body, now));
+      } catch (e) {
+        const f = adminFailLimiter.hit(ctx.ip, now);
+        logger.warn('passkey login rejected', { reason: String(e && e.message).slice(0, 60) });
+        throw f.limited ? tooMany(f.retryAfterSec) : new HttpError(401, 'Passkey rejected');
+      }
+    }
+    adminGate(req, ctx, now);
+    if (method === 'POST' && sub === 'register/options') {
+      try { return send(req, res, 200, passkeys.registrationOptions(req, now)); } catch (e) { throw new HttpError(e.status || 400, e.status ? e.message : 'Passkeys are not available here'); }
+    }
+    if (method === 'POST' && sub === 'register/verify') {
+      const body = await readJson(req, 16384);
+      try { return send(req, res, 201, { ok: true, passkey: await passkeys.finishRegistration(req, body, now) }); } catch (e) { throw new HttpError(e.status || 400, e.status ? e.message : 'Passkey rejected'); }
+    }
+    throw new HttpError(405, 'Method not allowed');
+  }
+
+  if (parts[0] === 'admin' && parts[1] === 'api' && parts[2] === 'passkeys') {
+    ctx.route = method + ' /admin/api/passkeys';
+    if (!admin.enabled()) throw new HttpError(404, 'Not found');
+    adminGate(req, ctx, now);
+    if (method === 'GET' && parts.length === 3) return send(req, res, 200, { passkeys: passkeys.list(), storage: passkeys.storage() });
+    if (method === 'DELETE' && parts.length === 4) {
+      if (!(await passkeys.remove(String(parts[3])))) throw new HttpError(404, 'Passkey not found');
+      return send(req, res, 200, { ok: true });
+    }
+    throw new HttpError(405, 'Method not allowed');
   }
 
   // ---- Admin console: the room server (Bearer ADMIN_TOKEN) ----
   if (parts[0] === 'admin' && parts[1] === 'api' && parts[2] === 'rooms') {
     ctx.route = method + ' /admin/api/rooms';
     if (!admin.enabled()) throw new HttpError(404, 'Not found');
-    const rl = adminLimiter.hit(ctx.ip, now);
-    if (rl.limited) throw tooMany(rl.retryAfterSec);
-    if (!admin.authorized(req)) throw new HttpError(401, 'Unauthorized');
+    adminGate(req, ctx, now);
     if (method === 'GET' && parts.length === 3) {
       return send(req, res, 200, { rooms: rooms.adminList(now), stats: rooms.stats(), limits: admin.limits() });
     }
@@ -161,9 +227,7 @@ async function handle(req, res, ctx) {
   if (parts[0] === 'admin' && parts[1] === 'api' && parts[2] === 'gifts') {
     ctx.route = method + ' /admin/api/gifts';
     if (!admin.enabled()) throw new HttpError(404, 'Not found');
-    const rl = adminLimiter.hit(ctx.ip, now);
-    if (rl.limited) throw tooMany(rl.retryAfterSec);
-    if (!admin.authorized(req)) throw new HttpError(401, 'Unauthorized');
+    adminGate(req, ctx, now);
     if (method === 'GET' && parts.length === 3) {
       const fp = url.searchParams.get('fingerprint');
       const filter = { status: url.searchParams.get('status') || '' };
@@ -339,7 +403,9 @@ const cleanup = setInterval(() => {
   limiter.sweep();
   createLimiter.sweep();
   joinLimiter.sweep();
-  adminLimiter.sweep();
+  adminFailLimiter.sweep();
+  adminUseLimiter.sweep();
+  passkeyLimiter.sweep();
   giftLimiter.sweep();
   if (removed > 0) logger.info('expired rooms removed', { removed });
 }, 5 * 60 * 1000);
