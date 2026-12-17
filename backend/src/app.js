@@ -23,7 +23,15 @@ const passkeyLimiter = new RateLimiter(30);
 const giftLimiter = new RateLimiter(config.GIFT_LIMIT_PER_MIN);
 
 const LANDING_CSP = "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
-const ADMIN_CSP = "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
+// The admin pages get a fresh random nonce on every response: only the page's own script and style run, an injected one never would.
+// (style-src-attr stays open because the page sets small inline style attributes; that cannot run code.)
+function adminCsp(nonce) {
+  return "default-src 'none'; style-src 'nonce-" + nonce + "'; style-src-attr 'unsafe-inline'; script-src 'nonce-" + nonce + "'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
+}
+function sendAdminPage(req, res, html) {
+  const nonce = crypto.randomBytes(16).toString('base64');
+  return sendHtml(req, res, 200, html.split('__NONCE__').join(nonce), adminCsp(nonce));
+}
 
 /** Throws unless the request carries the admin token or a passkey session. */
 function adminGate(req, ctx, now) {
@@ -136,7 +144,7 @@ async function handle(req, res, ctx) {
   if (method === 'GET' && url.pathname === '/admin') {
     ctx.route = 'GET /admin';
     if (!admin.enabled()) throw new HttpError(404, 'Not found');
-    return sendHtml(req, res, 200, admin.PAGE, ADMIN_CSP);
+    return sendAdminPage(req, res, admin.PAGE);
   }
 
   if (method === 'GET' && url.pathname === '/admin/api/stats') {
@@ -191,9 +199,12 @@ async function handle(req, res, ctx) {
     ctx.route = method + ' /admin/api/passkeys';
     if (!admin.enabled()) throw new HttpError(404, 'Not found');
     adminGate(req, ctx, now);
-    if (method === 'GET' && parts.length === 3) return send(req, res, 200, { passkeys: passkeys.list(), storage: passkeys.storage() });
+    if (method === 'GET' && parts.length === 3) return send(req, res, 200, { passkeys: passkeys.list(), storage: passkeys.storage(), atRisk: passkeys.atRisk() });
+    if (method === 'GET' && parts.length === 4 && parts[3] === 'export') return send(req, res, 200, { value: passkeys.exportJson(), count: passkeys.count() });
     if (method === 'DELETE' && parts.length === 4) {
-      if (!(await passkeys.remove(String(parts[3])))) throw new HttpError(404, 'Passkey not found');
+      const removed = await passkeys.remove(String(parts[3]));
+      if (removed === 'pinned') throw new HttpError(409, 'This passkey is pinned in the ADMIN_PASSKEYS setting on Render. Remove it there.');
+      if (!removed) throw new HttpError(404, 'Passkey not found');
       return send(req, res, 200, { ok: true });
     }
     throw new HttpError(405, 'Method not allowed');
@@ -221,7 +232,7 @@ async function handle(req, res, ctx) {
   if (method === 'GET' && url.pathname === '/admin/gifts') {
     ctx.route = 'GET /admin/gifts';
     if (!admin.enabled()) throw new HttpError(404, 'Not found');
-    return sendHtml(req, res, 200, gifts.PAGE, ADMIN_CSP);
+    return sendAdminPage(req, res, gifts.PAGE);
   }
 
   if (parts[0] === 'admin' && parts[1] === 'api' && parts[2] === 'gifts') {
@@ -396,6 +407,7 @@ const server = http.createServer((req, res) => {
 // A proxy's idle timeout must be shorter than ours, otherwise reused connections break with 502s.
 server.keepAliveTimeout = 65000;
 server.headersTimeout = 10000;
+server.maxHeadersCount = 60; // a request with hundreds of headers is an attack, not a browser
 server.requestTimeout = 15000;
 
 const cleanup = setInterval(() => {

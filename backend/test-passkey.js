@@ -139,6 +139,20 @@ async function main() {
   assert.strictEqual((await api('GET', '/admin/api/rooms', undefined, { Authorization: 'Bearer ' + session })).status, 200);
   assert.strictEqual((await api('GET', '/admin/api/gifts', undefined, { Authorization: 'Bearer ' + session })).status, 200);
 
+  // ---- permanence over HTTP: memory storage is flagged, and the export gives the value for Render ----
+  const sess = { Authorization: 'Bearer ' + session };
+  r = await api('GET', '/admin/api/passkeys', undefined, sess);
+  assert.strictEqual(r.json.storage, 'memory'); assert.strictEqual(r.json.atRisk, 1);
+  assert.strictEqual(r.json.passkeys[0].durable, false); assert.strictEqual(r.json.passkeys[0].pinned, false);
+  r = await api('GET', '/admin/api/stats', undefined, sess);
+  assert.strictEqual(r.json.health.passkeysAtRisk, 1);
+  assert.strictEqual((await api('GET', '/admin/api/passkeys/export')).status, 401, 'export needs an admin');
+  r = await api('GET', '/admin/api/passkeys/export', undefined, sess);
+  assert.strictEqual(r.status, 200);
+  const exp = JSON.parse(r.json.value);
+  assert.strictEqual(exp.length, 1); assert.strictEqual(exp[0].id, es.id);
+  assert.ok(!/privateKey|private/i.test(r.json.value), 'only public keys are exported');
+
   // ---- attacks on login (each uses its own client IP via the failure limiter, so keep them under the limit) ----
   const rogue = makeAuthenticator(-7);
   const bad = [
@@ -212,6 +226,46 @@ async function main() {
   assert.throws(() => passkeys.registrationOptions({ headers: { host: 'admin.example.com' }, socket: {} }, now), /https/);
   assert.throws(() => passkeys.registrationOptions({ headers: { host: 'evil.com/<x>' }, socket: {} }, now), /host/);
 
+
+  // ---- permanence: pinned passkeys survive a restart; saving is real or it fails loudly ----
+  const config = require('./src/config'); const fs = require('fs'); const os = require('os'); const path = require('path');
+  passkeys.reset();
+  const pa1 = makeAuthenticator(-7);
+  const added1 = await passkeys.finishRegistration(req, { name: 'Mem', response: pa1.register(passkeys.registrationOptions(req, now).challenge).response }, now);
+  assert.strictEqual(added1.durable, false, 'memory storage is not permanent');
+  assert.strictEqual(passkeys.atRisk(), 1);
+  const exported = passkeys.exportJson();
+  passkeys.reset();                                   // "restart": memory is gone
+  assert.strictEqual(passkeys.count(), 0);
+  config.ADMIN_PASSKEYS = exported; await passkeys.init();
+  assert.strictEqual(passkeys.count(), 1); assert.strictEqual(passkeys.atRisk(), 0);
+  assert.strictEqual(passkeys.list()[0].pinned, true); assert.strictEqual(passkeys.list()[0].durable, true);
+  const lo2 = passkeys.loginOptions(req, now);
+  assert.ok(wa.verifySession(key, (await passkeys.finishLogin(req, pa1.login(lo2.challenge), now)).session, now), 'the pinned passkey still signs in after the restart');
+  assert.strictEqual(await passkeys.remove(added1.id), 'pinned', 'pinned passkeys are removed in the Render setting, not the page');
+  // broken or hostile ADMIN_PASSKEYS never crashes and never adds a key
+  for (const bad of ['not json', '{}', '[{"id":"x"}]', JSON.stringify([{ id: b64u(crypto.randomBytes(32)), publicKey: 'AAAA' }]), JSON.stringify([{ id: '../..', publicKey: 'x' }])]) {
+    passkeys.reset(); config.ADMIN_PASSKEYS = bad; await passkeys.init();
+    assert.strictEqual(passkeys.count(), 0, 'ignored: ' + bad.slice(0, 20));
+  }
+  // file storage is permanent and survives a restart
+  config.ADMIN_PASSKEYS = '';
+  const file = path.join(os.tmpdir(), 'pk-test-' + process.pid + '.json'); config.PASSKEYS_FILE = file;
+  passkeys.reset();
+  const pa2 = makeAuthenticator(-7);
+  const added2 = await passkeys.finishRegistration(req, { name: 'Disk', response: pa2.register(passkeys.registrationOptions(req, now).challenge).response }, now);
+  assert.strictEqual(added2.durable, true); assert.ok(fs.existsSync(file));
+  passkeys.reset(); assert.strictEqual(passkeys.count(), 0);
+  await passkeys.init(); assert.strictEqual(passkeys.count(), 1, 'loaded back from the file after a restart');
+  assert.ok(wa.verifySession(key, (await passkeys.finishLogin(req, pa2.login(passkeys.loginOptions(req, now).challenge), now)).session, now));
+  fs.unlinkSync(file);
+  // a save that fails is reported, and the passkey is NOT kept
+  const blocker = path.join(os.tmpdir(), 'pk-blocker-' + process.pid); fs.writeFileSync(blocker, 'x'); // a file where a folder would have to be
+  config.PASSKEYS_FILE = path.join(blocker, 'sub', 'passkeys.json'); passkeys.reset();
+  const pa3 = makeAuthenticator(-7);
+  await assert.rejects(() => passkeys.finishRegistration(req, { name: 'Lost', response: pa3.register(passkeys.registrationOptions(req, now).challenge).response }, now), /could not be saved/);
+  assert.strictEqual(passkeys.count(), 0, 'a passkey that was not saved is not kept');
+  config.PASSKEYS_FILE = ''; fs.unlinkSync(blocker);
   await new Promise((res) => server.close(res));
   console.log('passkey tests passed');
   process.exit(0);

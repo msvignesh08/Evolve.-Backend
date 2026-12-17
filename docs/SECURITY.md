@@ -41,3 +41,7 @@ Public key in this build: `MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEMGZv4fK/Sf33iR1cb
 - The release build now uses R8 (shrinking and obfuscation). If a release build misbehaves, set `isMinifyEnabled = false` in `app/build.gradle.kts`.
 - Gift verification accepts a list of trusted keys, so the signing key can be replaced without breaking installed apps.
 - Already in place: room tokens are encrypted at rest with the Android Keystore, https only, gifts signed.
+
+**QR scanner (1 Dec):** the app now has the CAMERA permission, used only while the Scan QR code screen is open. Scanned text is treated as untrusted: only a room code or an Evolve invite link is accepted, and a server address inside it must pass the same https-name check as a typed one. Frames are decoded in memory and never stored or sent.
+
+**Permanent passkeys (10 Dec):** passkeys can be pinned in the `ADMIN_PASSKEYS` Render setting (public keys only), which survives restarts regardless of storage. Saving a passkey now fails loudly instead of reporting success when the write did not happen, and non-permanent passkeys are flagged in the console.

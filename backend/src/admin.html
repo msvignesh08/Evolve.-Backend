@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#070b14">
 <link rel="icon" href="/static/icon.svg" type="image/svg+xml">
 <title>Evolve · Ops</title>
-<style>
+<style nonce="__NONCE__">
 :root{--bg:#070b14;--side:#0a101c;--card:#0d1524;--card2:#111b2e;--ink:#eef2fa;--mute:#8d98ad;--line:rgba(255,255,255,.08);--line2:rgba(255,255,255,.14);--blue:#4c8dff;--teal:#35b8db;--green:#30d158;--amber:#ffd60a;--red:#ff5a50;--r:14px;--side-w:232px;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
 *{box-sizing:border-box}html{background:var(--bg);-webkit-text-size-adjust:100%}
 body{margin:0;color:var(--ink);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI","Inter",Roboto,sans-serif;-webkit-font-smoothing:antialiased;min-height:100vh;background:radial-gradient(900px 500px at 12% -8%,rgba(76,141,255,.16),transparent 60%),radial-gradient(700px 500px at 100% 100%,rgba(53,184,219,.08),transparent 60%),var(--bg)}
@@ -130,9 +130,62 @@ table.t td.empty{display:block;text-align:left}
 .pk{flex-direction:column;align-items:stretch}
 }
 @media(max-width:380px){.grid4{grid-template-columns:1fr}}
+
+/* ================= Liquid glass ================= */
+:root{--glass:linear-gradient(145deg,rgba(255,255,255,.14),rgba(255,255,255,.045));--glass-edge:rgba(255,255,255,.2);--blur:blur(26px) saturate(175%);--shine:inset 0 1px 0 rgba(255,255,255,.32),inset 0 -1px 0 rgba(255,255,255,.05),inset 1px 0 0 rgba(255,255,255,.07);--lift:0 22px 60px -18px rgba(0,0,0,.7)}
+html{background:#04070f}
+body{background:#050912}
+.orbs{position:fixed;inset:0;overflow:hidden;z-index:0;pointer-events:none}
+.orbs i{position:absolute;border-radius:50%;filter:blur(72px);opacity:.6;animation:float 28s ease-in-out infinite;will-change:transform}
+.orbs i:nth-child(1){width:48vmax;height:48vmax;left:-14vmax;top:-16vmax;background:radial-gradient(circle,#2f6bff,transparent 66%)}
+.orbs i:nth-child(2){width:42vmax;height:42vmax;right:-12vmax;top:16vh;background:radial-gradient(circle,#14b8d9,transparent 66%);animation-delay:-9s}
+.orbs i:nth-child(3){width:38vmax;height:38vmax;left:24vw;bottom:-20vmax;background:radial-gradient(circle,#1fae6e,transparent 66%);animation-delay:-18s;opacity:.42}
+@keyframes float{50%{transform:translate3d(4vmax,3vmax,0) scale(1.1)}}
+.app{position:relative;z-index:1}
+.side{background:linear-gradient(180deg,rgba(255,255,255,.10),rgba(255,255,255,.03));-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);border-right:1px solid var(--glass-edge);box-shadow:var(--shine)}
+.card,.panel{position:relative;overflow:hidden;background:var(--glass);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);border:1px solid var(--glass-edge);border-radius:24px;box-shadow:var(--shine),var(--lift)}
+.card::before,.panel::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(130% 90% at 0% 0%,rgba(255,255,255,.17),transparent 46%),radial-gradient(90% 70% at 100% 100%,rgba(120,180,255,.08),transparent 50%)}
+.card>*,.panel>*{position:relative}
+.chip{background:linear-gradient(145deg,rgba(255,255,255,.13),rgba(255,255,255,.04));border:1px solid var(--glass-edge);border-radius:16px;box-shadow:var(--shine);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+.nav button{border:1px solid transparent;border-radius:16px;transition:background .25s,border-color .25s,transform .15s}
+.nav button:hover{background:rgba(255,255,255,.08)}
+.nav button.on{background:linear-gradient(180deg,rgba(255,255,255,.22),rgba(255,255,255,.08));border-color:rgba(255,255,255,.26);box-shadow:var(--shine),0 6px 18px -6px rgba(60,130,255,.45)}
+.btn{border-radius:14px;border:1px solid rgba(255,255,255,.38);background:linear-gradient(180deg,rgba(120,178,255,.96),rgba(58,118,246,.86));box-shadow:inset 0 1px 0 rgba(255,255,255,.6),inset 0 -1px 0 rgba(0,0,0,.12),0 8px 22px -6px rgba(46,110,255,.55);transition:transform .15s,filter .2s}
+.btn:active{transform:scale(.97)}
+.btn.g{background:linear-gradient(180deg,rgba(255,255,255,.17),rgba(255,255,255,.06));border-color:var(--glass-edge);box-shadow:var(--shine);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.btn.g.on{border-color:rgba(255,214,10,.7);color:var(--amber)}
+.btn.d{background:linear-gradient(180deg,rgba(255,90,80,.16),rgba(255,90,80,.05));border-color:rgba(255,120,110,.5);box-shadow:var(--shine)}
+input,select,textarea{background:rgba(255,255,255,.07);border:1px solid var(--glass-edge);border-radius:14px;box-shadow:inset 0 2px 6px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.05);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+input:focus,select:focus,textarea:focus{border-color:rgba(140,190,255,.8);box-shadow:inset 0 2px 6px rgba(0,0,0,.28),0 0 0 4px rgba(76,141,255,.25)}
+.warn{background:linear-gradient(145deg,rgba(255,214,10,.14),rgba(255,214,10,.04));-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);border-radius:20px;box-shadow:var(--shine)}
+.badge{background:rgba(255,255,255,.07);box-shadow:inset 0 1px 0 rgba(255,255,255,.15)}
+.cap,.track{background:rgba(255,255,255,.1);box-shadow:inset 0 1px 2px rgba(0,0,0,.3)}
+.fill,.cap div{box-shadow:0 0 10px currentColor}
+.gate{background:radial-gradient(900px 600px at 50% 0%,rgba(60,120,255,.28),transparent 60%),rgba(3,6,12,.62);-webkit-backdrop-filter:blur(22px);backdrop-filter:blur(22px)}
+.panel{border-radius:30px;box-shadow:var(--shine),0 40px 90px -20px rgba(0,0,0,.8)}
+.panel img{box-shadow:0 10px 30px -8px rgba(60,130,255,.6)}
+.sidefoot{border-top:1px solid var(--glass-edge)}
+table.t th{border-bottom:1px solid var(--glass-edge)}
+table.t td{border-bottom:1px solid rgba(255,255,255,.07)}
+.gl,.pk,.row{border-color:rgba(255,255,255,.1)}
+@media(max-width:719px){
+:root{--blur:blur(18px) saturate(170%)}
+.orbs i{filter:blur(54px)}
+.mobbar{background:linear-gradient(180deg,rgba(255,255,255,.12),rgba(255,255,255,.04));-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);border-bottom:1px solid var(--glass-edge);box-shadow:var(--shine)}
+.tabbar{left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));padding:6px;border:1px solid var(--glass-edge);border-radius:26px;background:linear-gradient(180deg,rgba(255,255,255,.16),rgba(255,255,255,.06));-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);box-shadow:var(--shine),0 20px 50px -10px rgba(0,0,0,.75)}
+.tabbar button{border-radius:20px;transition:background .25s}
+.tabbar button.on{background:linear-gradient(180deg,rgba(255,255,255,.26),rgba(255,255,255,.1));box-shadow:var(--shine)}
+.main{padding-bottom:calc(104px + env(safe-area-inset-bottom))}
+table.t tr{background:linear-gradient(145deg,rgba(255,255,255,.1),rgba(255,255,255,.03));border:1px solid var(--glass-edge);border-radius:18px;box-shadow:var(--shine)}
+.card{border-radius:22px}
+}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.card,.panel,.side,.tabbar,.mobbar,.chip,.warn{background:#101a33}}
+@media(prefers-reduced-transparency:reduce){.card,.panel,.side,.tabbar,.mobbar,.chip,.warn,.btn.g,input,select,textarea{-webkit-backdrop-filter:none;backdrop-filter:none}.card,.panel,.side,.tabbar,.mobbar,.chip{background:#101a33}.orbs{display:none}}
+@media(prefers-reduced-motion:reduce){.orbs i{animation:none}}
 </style>
 </head>
 <body>
+<div class="orbs" aria-hidden="true"><i></i><i></i><i></i></div>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
 <symbol id="i-over" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></symbol>
 <symbol id="i-rooms" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.2 2.7-5.5 6-5.5s6 2.3 6 5.5"/><path d="M16 5.2a3 3 0 0 1 0 5.6M18 14.8c1.8.8 3 2.5 3 5.2"/></symbol>
@@ -226,7 +279,9 @@ table.t td.empty{display:block;text-align:left}
 <p class="sub" style="margin-top:0">A passkey lets you sign in with your fingerprint, face or device PIN instead of typing the admin token. The token keeps working as a backup.</p>
 <div id="pk_list"><div class="empty">Loading</div></div>
 <div class="two" style="margin-top:14px"><div><label class="f" style="margin-top:0">Name for this device</label><input id="pk_name" maxlength="40" placeholder="Laptop"></div><div style="display:flex;align-items:flex-end"><button class="btn" id="pk_add" type="button" style="width:100%">Add a passkey</button></div></div>
-<div class="status" id="pk_msg"></div></div>
+<div class="status" id="pk_msg"></div>
+<div class="actions"><button class="btn g" id="pk_export" type="button">Make permanent (copy for Render)</button></div>
+<div id="pk_export_box" hidden style="margin-top:12px"><label class="f" style="margin-top:0">Render > your service > Environment > add <b>ADMIN_PASSKEYS</b> with this value, then save. These are public keys, not secrets.</label><textarea id="pk_export_val" readonly rows="4"></textarea><div class="actions" style="margin-top:8px"><button class="btn g s" id="pk_copy" type="button">Copy again</button></div></div></div>
 <div class="card"><h3>Setup checklist</h3><div id="sec_list"></div></div>
 </div>
 <div class="card" style="margin-top:14px"><h3>How sign-in works</h3><ol class="steps"><li>Sign in once with the admin token, then add a passkey on each device you use (up to 5).</li><li>Next time, tap "Sign in with passkey". Your device checks it is you, and the console opens for 12 hours.</li><li>Lost a device? Remove its passkey here. Changing ADMIN_TOKEN on Render signs every session out at once.</li><li>Passkeys are tied to this website address. They need HTTPS.</li></ol></div>
@@ -241,7 +296,7 @@ table.t td.empty{display:block;text-align:left}
 <button data-tab="security"><svg class="i"><use href="#i-sec"/></svg>Security</button>
 </nav>
 
-<script>
+<script nonce="__NONCE__">
 (function(){
 var $=function(i){return document.getElementById(i)},token=sessionStorage.getItem('focusos_admin')||'',timer=null,shown={},CAT=__CATALOG__,tab=sessionStorage.getItem('focusos_tab')||'overview',H={},paused=false,lastGifts=[];
 var TITLES={overview:['Overview','Live view of this server.'],rooms:['Rooms','Study rooms running right now.'],gifts:['Gifts','Send cosmetic rewards to a phone.'],security:['Security','Passkeys and setup checks.']};
@@ -260,6 +315,7 @@ function stamp(){var t=new Date().toTimeString().slice(0,8);$('upd').textContent
 function live(on){$('dot').className='dot'+(on?' live':'');$('dotm').className='dot'+(on?' live':'')}
 function warn(){var w=[];if(H.giftStorage==='memory')w.push('<b>Gifts are not saved.</b> They disappear when this server restarts. Set GIFTS_KV_URL and GIFTS_KV_TOKEN on Render.');
 if(H.giftsSigned===false)w.push('<b>Gifts are not signed.</b> Set GIFT_SIGNING_KEY on Render. Without it the app will ignore every gift.');
+if(H.passkeysAtRisk>0)w.push('<b>'+H.passkeysAtRisk+' passkey'+(H.passkeysAtRisk===1?'':'s')+' will be lost when the server restarts.</b> Open Security and tap "Make permanent", or set GIFTS_KV_URL and GIFTS_KV_TOKEN.');
 if(H.backupSecretSet===false)w.push('<b>BACKUP_SECRET is missing or too short.</b> Rooms will not survive a restart. Use 32 or more random characters.');
 var el=$('warn');el.hidden=!w.length;el.innerHTML=w.join('<br>')}
 function checks(h){return[
@@ -267,7 +323,7 @@ function checks(h){return[
 ['Gift signing',h.giftsSigned?'On':'Off',h.giftsSigned,'Set GIFT_SIGNING_KEY'],
 ['Room backup',h.backupSecretSet?'Secret set':'Not set',h.backupSecretSet,'Set BACKUP_SECRET (32+ characters)'],
 ['Passkeys',h.passkeys>0?h.passkeys+' registered':'None yet',h.passkeys>0,'Add one in this tab'],
-['Passkey storage',h.passkeyStorage==='memory'?'Memory only':h.passkeyStorage==='upstash'?'Upstash (saved)':'File (saved)',h.passkeyStorage!=='memory','Passkeys vanish on restart without GIFTS_KV_* or a disk']]}
+['Passkey storage',h.passkeys===0?'No passkeys yet':h.passkeysAtRisk===0?'All permanent':h.passkeysAtRisk+' not permanent',h.passkeysAtRisk===0,'Tap Make permanent in this tab, or set GIFTS_KV_URL and GIFTS_KV_TOKEN']]}
 function healthCards(h){var c=checks(h);
 $('health').innerHTML=c.slice(0,4).map(function(r){return'<div class="chip"><b class="'+(r[2]?'ok':'bad')+'" style="font-size:16px">'+esc(r[1])+'</b><span>'+esc(r[0])+'</span></div>'}).join('');
 $('sec_list').innerHTML=c.map(function(r){return'<div class="row"><span style="font-family:inherit;font-size:14px;color:var(--ink)">'+esc(r[0])+'</span><span><span class="badge '+(r[2]?'ok':'bad')+'">'+esc(r[1])+'</span></span></div>'+(r[2]?'':'<div class="sub" style="font-size:12.5px;margin:-4px 0 6px">'+esc(r[3])+'</div>')}).join('')}
@@ -281,7 +337,7 @@ $('routes').innerHTML=d.topRoutes.map(function(r){return'<div class="row"><span>
 var tot=Math.max(1,d.requests.total),cl=d.requests.byClass,col={'2xx':'#30d158','3xx':'#4c8dff','4xx':'#ffd60a','5xx':'#ff5a50'};
 $('classes').innerHTML=Object.keys(cl).map(function(k){return'<div class="bar"><span>'+esc(k)+'</span><div class="track"><div class="fill" style="width:'+(cl[k]/tot*100)+'%;background:'+(col[k]||'#4c8dff')+'"></div></div><span>'+cl[k].toLocaleString()+'</span></div>'}).join('');
 $('errors').innerHTML=d.errors.length?d.errors.map(function(e){return'<div class="err"><b>'+esc(e.message)+'</b><br><i>'+esc(e.t)+' · '+esc(e.route)+' · id '+esc(e.id)+'</i>'+(e.stack?'<br>'+esc(e.stack).replace(/\n/g,'<br>'):'')+'</div>'}).join(''):'<div class="empty">No errors recorded.</div>';
-if(d.health){H.giftStorage=d.health.giftStorage;H.backupSecretSet=d.health.backupSecretSet;H.giftsSigned=d.health.giftsSigned;healthCards(d.health);warn()}
+if(d.health){H.giftStorage=d.health.giftStorage;H.backupSecretSet=d.health.backupSecretSet;H.giftsSigned=d.health.giftsSigned;H.passkeysAtRisk=d.health.passkeysAtRisk;healthCards(d.health);warn()}
 stamp();$('ver').textContent='Evolve server v'+d.version;$('mem').textContent=d.memory.rssMB+' MB memory';spark(d.requests.perMinute)}
 function showGate(text){sessionStorage.removeItem('focusos_admin');token='';clearInterval(timer);$('gate').classList.remove('hide');$('msg').textContent=text||'';live(false);$('inst').textContent='signed out';checkPasskey()}
 function api(path,opt){opt=opt||{};opt.headers={'Authorization':'Bearer '+token,'Content-Type':'application/json'};opt.cache='no-store';
@@ -359,11 +415,14 @@ $('g_csv').onclick=function(){var rows=[['gift_id','state','title','payload','me
 var csv=rows.map(function(r){return r.map(function(c){c=String(c);if(/^[=+\-@]/.test(c))c="'"+c;return'"'+c.replace(/"/g,'""')+'"'}).join(',')}).join('\r\n');
 var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='evolve-gifts.csv';document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},500)};
 /* ---------- Security: passkeys ---------- */
-function loadSecurity(){api('/admin/api/stats').then(function(a){if(a.status===200)$('gate').classList.add('hide');if(a.status===200&&a.json.health){H.giftStorage=a.json.health.giftStorage;H.backupSecretSet=a.json.health.backupSecretSet;H.giftsSigned=a.json.health.giftsSigned;healthCards(a.json.health);warn();stamp();live(true)}});
+function loadSecurity(){api('/admin/api/stats').then(function(a){if(a.status===200)$('gate').classList.add('hide');if(a.status===200&&a.json.health){H.giftStorage=a.json.health.giftStorage;H.backupSecretSet=a.json.health.backupSecretSet;H.giftsSigned=a.json.health.giftsSigned;H.passkeysAtRisk=a.json.health.passkeysAtRisk;healthCards(a.json.health);warn();stamp();live(true)}});
 api('/admin/api/passkeys').then(function(a){if(a.status!==200)return;var l=a.json.passkeys||[];
-$('pk_list').innerHTML=l.map(function(p){return'<div class="pk"><div><b>'+esc(p.name)+'</b> <span class="badge">'+esc(p.alg)+'</span><br><code>added '+esc(p.createdAt.slice(0,10))+' · '+(p.lastUsedAt?'last used '+esc(p.lastUsedAt.slice(0,16).replace('T',' ')):'never used')+'</code></div><button class="btn d s" data-pk="'+esc(p.id)+'">Remove</button></div>'}).join('')||'<div class="empty">No passkeys yet. Add one below.</div>';
+$('pk_list').innerHTML=l.map(function(p){return'<div class="pk"><div><b>'+esc(p.name)+'</b> <span class="badge">'+esc(p.alg)+'</span> <span class="badge '+(p.durable?'ok':'bad')+'">'+(p.pinned?'Pinned on Render':p.durable?'Saved':'Lost on restart')+'</span><br><code>added '+esc(p.createdAt.slice(0,10))+' · '+(p.lastUsedAt?'last used '+esc(p.lastUsedAt.slice(0,16).replace('T',' ')):'never used')+'</code></div>'+(p.pinned?'<span class="sub" style="font-size:12.5px">Remove it from ADMIN_PASSKEYS on Render</span>':'<button class="btn d s" data-pk="'+esc(p.id)+'">Remove</button>')+'</div>'}).join('')||'<div class="empty">No passkeys yet. Add one below.</div>';
 if(!(window.PublicKeyCredential&&navigator.credentials))say('pk_msg','This browser does not support passkeys.',false)})}
 $('pk_list').onclick=function(e){var b=e.target.closest('button[data-pk]');if(!b)return;if(!confirm('Remove this passkey? That device will need the admin token to sign in.'))return;api('/admin/api/passkeys/'+encodeURIComponent(b.dataset.pk),{method:'DELETE'}).then(function(a){say('pk_msg',a.status===200?'Removed.':(a.json.error||'Failed'),a.status===200);loadSecurity()})};
+$('pk_export').onclick=function(){api('/admin/api/passkeys/export').then(function(a){if(a.status!==200){say('pk_msg',a.json.error||'Could not export',false);return}
+$('pk_export_val').value=a.json.value;$('pk_export_box').hidden=false;copyText(a.json.value).then(function(){say('pk_msg','Copied. Paste it into Render as ADMIN_PASSKEYS and save.',true)})})};
+$('pk_copy').onclick=function(){copyText($('pk_export_val').value);say('pk_msg','Copied.',true)};
 $('pk_add').onclick=function(){if(!(window.PublicKeyCredential&&navigator.credentials)){say('pk_msg','This browser does not support passkeys.',false);return}
 var btn=this;btn.disabled=true;say('pk_msg','Waiting for your device...',true);
 api('/admin/api/passkey/register/options',{method:'POST',body:'{}'}).then(function(a){if(a.status!==200)throw new Error(a.json.error||'Could not start');var o=a.json;

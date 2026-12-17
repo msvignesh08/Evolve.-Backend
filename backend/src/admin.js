@@ -41,6 +41,7 @@ function payload() {
     giftsSigned: gifts.signingEnabled(),
     backupSecretSet: config.BACKUP_SECRET.length >= 32,
     passkeys: passkeys.count(),
+    passkeysAtRisk: passkeys.atRisk(),
     passkeyStorage: passkeys.storage()
   };
   return snap;

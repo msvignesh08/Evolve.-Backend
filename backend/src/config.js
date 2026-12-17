@@ -26,6 +26,8 @@ module.exports = {
   ADMIN_TOKEN: process.env.ADMIN_TOKEN || '',
   // Where passkeys are kept when GIFTS_KV_* is not set (defaults to passkeys.json next to GIFTS_FILE; memory only if neither is set).
   PASSKEYS_FILE: process.env.PASSKEYS_FILE || '',
+  // Passkeys pinned in the environment (JSON from Security > Copy for Render). They are public keys, not secrets, and survive every restart and redeploy.
+  ADMIN_PASSKEYS: process.env.ADMIN_PASSKEYS || '',
   // Secret for sealing room backups kept on the phones. Render's generateValue creates it once and keeps it across restarts.
   BACKUP_SECRET: process.env.BACKUP_SECRET || '',
   MAX_RESTORE_BODY: 24 * 1024,
@@ -37,7 +39,7 @@ module.exports = {
   GIFT_SIGNING_KEY: process.env.GIFT_SIGNING_KEY || '',
   MAX_GIFTS: int(process.env.MAX_GIFTS, 5000),
   GIFT_LIMIT_PER_MIN: int(process.env.GIFT_LIMIT_PER_MIN, 30),
-  APP_PACKAGE: process.env.APP_PACKAGE || 'com.phantstrange.evolve',
+  APP_PACKAGE: process.env.APP_PACKAGE || 'com.phantomstrange.evolve',
   APP_DOWNLOAD_URL: process.env.APP_DOWNLOAD_URL || '',
   PUBLIC_BASE_URL: (process.env.PUBLIC_BASE_URL || '').replace(/\/+$/, ''),
   CODE_ALPHABET: 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789',

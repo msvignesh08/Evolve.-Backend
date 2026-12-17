@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
 <link rel="icon" href="/static/icon.svg" type="image/svg+xml">
 <title>Evolve · Gifts</title>
-<style>
+<style nonce="__NONCE__">
 :root{--bg:#0b0710;--card:#1a1022;--ink:#f6eefa;--mute:#a996b3;--line:rgba(255,255,255,.12);--ac:#ff6fb5;--ok:#30d158;--bad:#ff453a}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 -apple-system,"Inter","Segoe UI",Roboto,sans-serif;padding:20px}
 .w{max-width:880px;margin:0 auto}h1{font-size:26px;margin:0 0 4px}h2{font-size:16px;margin:0 0 12px;color:var(--mute);letter-spacing:.08em;text-transform:uppercase}
@@ -33,7 +33,7 @@ code{font-family:ui-monospace,Menlo,monospace;font-size:12px;color:var(--mute)}
 <div style="margin-top:12px;display:flex;gap:10px;flex-wrap:wrap"><button id="send">Send gift</button><button class="g" id="refresh">Refresh list</button></div><div id="msg"></div></div>
 <div class="card"><h2>Recent gifts</h2><div class="row"><div><label>Filter by gift ID</label><input id="ffp" inputmode="numeric"></div><div><label>Status</label><select id="fst"><option value="">All</option><option value="pending">Waiting</option><option value="claimed">Claimed</option></select></div></div><div id="list" style="margin-top:8px"></div></div>
 </div>
-<script>
+<script nonce="__NONCE__">
 var CAT=__CATALOG__;var $=function(i){return document.getElementById(i)};
 var tok=sessionStorage.getItem('tok')||'';$('tok').value=tok;
 function h(){return{'Authorization':'Bearer '+$('tok').value,'Content-Type':'application/json'}}

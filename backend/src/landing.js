@@ -7,7 +7,8 @@ const esc = (value) => String(value).replace(/[&<>"']/g, (c) => ({ '&': '&amp;',
 
 function publicBase(req) {
   if (config.PUBLIC_BASE_URL) return config.PUBLIC_BASE_URL;
-  const hostHeader = String(req.headers['x-forwarded-host'] || req.headers.host || '');
+  // Only the Host header: X-Forwarded-Host can be set by anyone, so trusting it lets a stranger rewrite the links on this page.
+  const hostHeader = String(req.headers.host || '');
   const host = /^[A-Za-z0-9.\-:]{1,100}$/.test(hostHeader) ? hostHeader : 'localhost';
   const proto = String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim() === 'http' ? 'http' : 'https';
   return proto + '://' + host;

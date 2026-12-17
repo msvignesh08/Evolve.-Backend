@@ -91,7 +91,10 @@ function securityHeaders(req) {
     'X-Content-Type-Options': 'nosniff',
     'Referrer-Policy': 'no-referrer',
     'X-Frame-Options': 'DENY',
-    'Cross-Origin-Resource-Policy': 'same-origin'
+    'Cross-Origin-Resource-Policy': 'same-origin',
+    'Cross-Origin-Opener-Policy': 'same-origin',
+    'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=(), usb=(), serial=(), bluetooth=(), interest-cohort=()',
+    'X-Permitted-Cross-Domain-Policies': 'none'
   };
   if (https) h['Strict-Transport-Security'] = 'max-age=31536000; includeSubDomains';
   return h;

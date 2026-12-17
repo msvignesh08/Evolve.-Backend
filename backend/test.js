@@ -143,7 +143,7 @@ async function main() {
   assert.ok(html.includes('&lt;img src=x'), 'escaped nickname shown');
   assert.ok(!html.includes('<b>&</b>'), 'topic must be escaped');
   assert.ok(html.includes('intent://join?code=' + invCode), 'intent link present');
-  assert.ok(html.includes('scheme=focusos;package=com.phantstrange.evolve'), 'intent targets the app');
+  assert.ok(html.includes('scheme=focusos;package=com.phantomstrange.evolve'), 'intent targets the app');
   assert.ok(html.includes(encodeURIComponent('https://focusos-test.onrender.com')), 'server address embedded');
   assert.ok(raw.headers['content-security-policy'].includes("default-src 'none'"));
 

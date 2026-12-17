@@ -221,6 +221,30 @@ async function main() {
   assert.ok(slow.length >= 0);
   await alive();
 
+  // ---- 13. catalogue items: headers, per-response nonce, host header, header-count cap ----
+  r = await call('GET', '/health');
+  assert.strictEqual(r.headers['cross-origin-opener-policy'], 'same-origin');
+  assert.ok(/camera=\(\)/.test(r.headers['permissions-policy']), 'Permissions-Policy denies camera and friends');
+  assert.strictEqual(r.headers['x-content-type-options'], 'nosniff');
+  assert.strictEqual(r.headers['x-frame-options'], 'DENY');
+  assert.strictEqual(r.headers['cross-origin-resource-policy'], 'same-origin');
+  assert.ok(!r.headers['x-powered-by'] && !r.headers.server, 'no software banner');
+  const p1 = await cu('GET', '/admin', { 'X-Forwarded-For': '4.4.4.1' });
+  const p2 = await cu('GET', '/admin', { 'X-Forwarded-For': '4.4.4.2' });
+  const nonceOf = (x) => (x.headers['content-security-policy'].match(/script-src 'nonce-([A-Za-z0-9+/=]+)'/) || [])[1];
+  assert.ok(nonceOf(p1) && nonceOf(p1) !== nonceOf(p2), 'a new nonce for every response');
+  assert.ok(!/script-src[^;]*unsafe-inline/.test(p1.headers['content-security-policy']), 'no unsafe-inline for scripts on the admin page');
+  assert.ok(p1.body.includes('nonce="' + nonceOf(p1) + '"') && !p1.body.includes('__NONCE__'), 'the page carries this response\'s nonce');
+  const g1 = await cu('GET', '/admin/gifts', { 'X-Forwarded-For': '4.4.4.3' });
+  assert.ok(nonceOf(g1) && g1.body.includes('nonce="' + nonceOf(g1) + '"'));
+  const lr = await call('POST', '/rooms', JSONH, { nickname: 'Host' });
+  const land = await call('GET', '/r/' + lr.json.code, { 'X-Forwarded-Host': 'evil.example', Host: '127.0.0.1:' + port });
+  assert.ok(land.status === 200 && !land.body.includes('evil.example'), 'a forged X-Forwarded-Host never reaches the page');
+  const many = {}; for (let i = 0; i < 100; i++) many['X-Junk-' + i] = 'a';
+  const flood = await rawSocket('GET /health HTTP/1.1\r\nHost: x\r\n' + Object.keys(many).map((k) => k + ': a').join('\r\n') + '\r\n\r\n');
+  assert.ok(/431|400/.test(flood) || flood === '', 'too many headers are refused');
+  await alive();
+
   await new Promise((res) => server.close(res));
   console.log('attack battery passed');
   process.exit(0);
