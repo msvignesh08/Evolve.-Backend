@@ -39,7 +39,7 @@ module.exports = {
   GIFT_SIGNING_KEY: process.env.GIFT_SIGNING_KEY || '',
   MAX_GIFTS: int(process.env.MAX_GIFTS, 5000),
   GIFT_LIMIT_PER_MIN: int(process.env.GIFT_LIMIT_PER_MIN, 30),
-  APP_PACKAGE: process.env.APP_PACKAGE || 'com.phantomstrange.evolve',
+  APP_PACKAGE: process.env.APP_PACKAGE || 'com.phantomstrange.evolveapp',
   APP_DOWNLOAD_URL: process.env.APP_DOWNLOAD_URL || '',
   PUBLIC_BASE_URL: (process.env.PUBLIC_BASE_URL || '').replace(/\/+$/, ''),
   CODE_ALPHABET: 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789',

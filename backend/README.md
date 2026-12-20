@@ -48,7 +48,7 @@ Use `serverNow` to correct for clock differences: `offset = serverNow - deviceNo
 - **Tests**: `npm test` (integration, security, cache, fuzz, load balancer, shutdown) and `npm run loadtest`.
 
 ## Environment variables
-`PORT` (set by Render), `ADMIN_TOKEN`, `APP_DOWNLOAD_URL`, `APP_PACKAGE` (default `com.phantomstrange.evolve`), `PUBLIC_BASE_URL` (only if the auto-detected address is wrong), `TRUST_PROXY_HOPS` (default 1; use 0 when running without a proxy), `LOG_LEVEL`, `START_DELAY_MS`, `MAX_ROOMS`, `RATE_LIMIT_PER_MIN`, `CREATE_LIMIT_PER_MIN`, `JOIN_LIMIT_PER_MIN`, `INSTANCE_ID`, `INSTANCE_COUNT`.
+`PORT` (set by Render), `ADMIN_TOKEN`, `APP_DOWNLOAD_URL`, `APP_PACKAGE` (default `com.phantomstrange.evolveapp`), `PUBLIC_BASE_URL` (only if the auto-detected address is wrong), `TRUST_PROXY_HOPS` (default 1; use 0 when running without a proxy), `LOG_LEVEL`, `START_DELAY_MS`, `MAX_ROOMS`, `RATE_LIMIT_PER_MIN`, `CREATE_LIMIT_PER_MIN`, `JOIN_LIMIT_PER_MIN`, `INSTANCE_ID`, `INSTANCE_COUNT`.
 
 ## Limits and safety
 - Rooms expire after 6 h idle (30 min after finishing). Max 500 rooms, 12 members each.

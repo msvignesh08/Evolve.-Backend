@@ -9,11 +9,11 @@
 | `BACKUP_SECRET` | 32+ random characters |
 | `ADMIN_PASSKEYS` | after adding your passkey: Admin > Security > **Make permanent**, paste the value here. Passkeys pinned this way survive every restart and redeploy. |
 | `PUBLIC_BASE_URL` | your server's https address (pins passkeys to it) |
-| `APP_PACKAGE` | **delete it** if you ever set it, or set `com.phantomstrange.evolve` (the default is already the new one) |
+| `APP_PACKAGE` | **delete it** if you ever set it, or set `com.phantomstrange.evolveapp` (the default is already the new one) |
 
 Deploy, then open `/admin`: no yellow warnings, "Gift signing: On". Add a passkey in Security.
 
-## 2. The app is now a NEW app: `com.phantomstrange.evolve`
+## 2. The app is now a NEW app: `com.phantomstrange.evolveapp`
 - It installs next to the old one (different package). Uninstall the old build; friends install this one fresh.
 - Settings, rooms and gifts of the old app do not carry over. Gift IDs come from the phone, so they stay the same.
 - After installing: turn on Accessibility (Evolve), Device admin if you use it, Notification access, and Do Not Disturb access.
