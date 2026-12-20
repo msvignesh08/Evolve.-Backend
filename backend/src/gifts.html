@@ -18,14 +18,14 @@ button.g{background:transparent;color:var(--ink);border:1px solid var(--line)}bu
 .tag{font-size:11px;padding:2px 8px;border-radius:99px;border:1px solid var(--line);color:var(--mute)}.tag.c{color:var(--ok);border-color:var(--ok)}
 code{font-family:ui-monospace,Menlo,monospace;font-size:12px;color:var(--mute)}
 </style></head><body><div class="w">
-<h1>Evolve · Gifts</h1><div style="color:var(--mute)">Send themes and watch dials to one phone by its 12-digit gift ID.</div>
+<h1>Evolve · Gifts</h1><div style="color:var(--mute)">Send themes, watch dials and emergency passes to one phone by its 12-digit gift ID.</div>
 <div class="card"><label>Admin token (ADMIN_TOKEN, kept only in this tab)</label><input id="tok" type="password" autocomplete="off"><div id="st" style="color:var(--mute);margin-top:6px;font-size:12px"></div></div>
 <div class="card"><h2>New gift</h2>
 <label>Gift ID (12 digits, spaces or dashes are fine)</label><input id="fp" inputmode="numeric" placeholder="1234-5678-9012">
 <div class="row"><div><label>What to send</label><select id="kind">
 <option value="theme">A specific colour theme</option><option value="dial">A specific watch dial</option>
 <option value="rtheme">Random locked theme</option><option value="rdial">Random locked watch dial</option><option value="rany">Random locked theme or dial</option>
-<option value="all">Everything, forever</option><option value="pro">Pro (everything) for N days</option><option value="custom">Custom JSON payload</option></select></div>
+<option value="all">Everything, forever</option><option value="pro">Pro (everything) for N days</option><option value="passes">Emergency passes</option><option value="custom">Custom JSON payload</option></select></div>
 <div><label id="plab">Item</label><select id="item"></select><input id="num" type="number" min="1" value="30" style="display:none"></div></div>
 <div class="row"><div><label>Title</label><input id="title" maxlength="80"></div><div><label>Expires if not claimed (optional)</label><input id="exp" type="datetime-local"></div></div>
 <label>Message to the user (optional)</label><input id="message" maxlength="280" placeholder="Enjoy! - Vignesh">
@@ -39,8 +39,8 @@ var tok=sessionStorage.getItem('tok')||'';$('tok').value=tok;
 function h(){return{'Authorization':'Bearer '+$('tok').value,'Content-Type':'application/json'}}
 function msg(t,ok){var m=$('msg');m.textContent=t;m.className=ok?'ok':'bad'}
 function items(kind){return (kind==='theme'?CAT.themes:CAT.dials).map(function(x){return '<option value="'+x.id+'">'+x.label+(x.free?' (free)':'')+'</option>'}).join('')}
-function sync(){var k=$('kind').value;var sel=$('item');var num=$('num');sel.style.display=(k==='theme'||k==='dial')?'':'none';num.style.display=(k==='pro')?'':'none';
-$('plab').textContent=k==='pro'?'Days':(k==='theme'||k==='dial')?'Item':'';
+function sync(){var k=$('kind').value;var sel=$('item');var num=$('num');sel.style.display=(k==='theme'||k==='dial')?'':'none';num.style.display=(k==='pro'||k==='passes')?'':'none';num.max=(k==='passes')?'20':'';
+$('plab').textContent=k==='pro'?'Days':k==='passes'?'How many passes (1 to 20)':(k==='theme'||k==='dial')?'Item':'';
 if(k==='theme'||k==='dial'){sel.innerHTML=items(k)}
 var it=sel.value,p={},t='';
 if(k==='theme'){p={unlocks:['theme:'+it]};t='A new theme';}
@@ -50,10 +50,11 @@ else if(k==='rdial'){p={random:{kind:'dial',count:1}};t='A mystery watch dial';}
 else if(k==='rany'){p={random:{kind:'any',count:1}};t='A mystery gift';}
 else if(k==='all'){p={unlockAll:true};t='Everything unlocked';}
 else if(k==='pro'){p={tier:'pro',durationDays:Number(num.value)||30};t='Pro for '+(num.value||30)+' days';}
+else if(k==='passes'){var n=Math.max(1,Math.min(20,Math.floor(Number(num.value))||1));p={passes:n};t=n+' emergency pass'+(n===1?'':'es');}
 if(k!=='custom'){$('payload').value=JSON.stringify(p);if(!$('title').dataset.edited)$('title').value=t}}
-$('kind').onchange=function(){$('title').dataset.edited='';sync()};$('item').onchange=sync;$('num').oninput=sync;$('title').oninput=function(){$('title').dataset.edited='1'};
+$('kind').onchange=function(){$('title').dataset.edited='';if($('kind').value==='passes')$('num').value=3;else if($('kind').value==='pro')$('num').value=30;sync()};$('item').onchange=sync;$('num').oninput=sync;$('title').oninput=function(){$('title').dataset.edited='1'};
 $('tok').onchange=function(){sessionStorage.setItem('tok',$('tok').value);load()};
-$('send').onclick=function(){var body={fingerprint:$('fp').value,category:/^r/.test($('kind').value)?'random_gift':($('kind').value==='pro'?'subscription':'timer_skin'),title:$('title').value,message:$('message').value,payload:$('payload').value};
+$('send').onclick=function(){var body={fingerprint:$('fp').value,category:/^r/.test($('kind').value)?'random_gift':($('kind').value==='pro'?'subscription':($('kind').value==='passes'?'feature_unlock':'timer_skin')),title:$('title').value,message:$('message').value,payload:$('payload').value};
 if($('exp').value)body.expiresAt=new Date($('exp').value).toISOString();
 fetch('/admin/api/gifts',{method:'POST',headers:h(),body:JSON.stringify(body)}).then(function(r){return r.json().then(function(j){return[r.status,j]})}).then(function(a){if(a[0]===201){msg('Sent to '+a[1].gift.fingerprint+'. It shows up in the app after "Check for gifts".',true);load()}else msg(a[1].error||'Failed',false)}).catch(function(){msg('Network error',false)})};
 $('refresh').onclick=load;$('ffp').oninput=load;$('fst').onchange=load;

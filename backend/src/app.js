@@ -117,7 +117,7 @@ async function handle(req, res, ctx) {
     throw new HttpError(400, 'Bad request');
   }
   const parts = url.pathname.split('/').filter(Boolean);
-  const method = req.method;
+  const method = req.method === 'HEAD' ? 'GET' : req.method; // HEAD (uptime monitors, health checks) is answered like GET; Node drops the body
 
   if (method === 'OPTIONS') {
     ctx.route = 'OPTIONS';

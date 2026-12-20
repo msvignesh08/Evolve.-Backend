@@ -19,6 +19,7 @@ const { cleanText } = require('./security');
 const CATEGORIES = new Set(['subscription', 'timer_skin', 'room_perk', 'feature_unlock', 'random_gift']);
 const KV_KEY = 'evolve-gifts-v1';
 const MAX_PENDING_PER_DEVICE = 50;
+const MAX_PASSES_PER_GIFT = 20;
 const CATALOG = require('./gift-catalog.json');
 const PAGE = fs.readFileSync(path.join(__dirname, 'gifts.html'), 'utf8').replace('__CATALOG__', JSON.stringify(CATALOG).replace(/</g, '\\u003c'));
 
@@ -155,6 +156,12 @@ function parsePayload(raw) {
   }
   if (p === null || typeof p !== 'object' || Array.isArray(p)) return { rewardCode: cleanText(String(raw), 200) };
   if (JSON.stringify(p).length > 2000) throw new HttpError(400, 'Payload is too large (max 2000 characters)');
+  if (p.passes !== undefined) {
+    // emergency passes: a whole number from 1 to MAX_PASSES_PER_GIFT, credited once when the phone claims the gift
+    const n = Number(p.passes);
+    if (!Number.isInteger(n) || n < 1 || n > MAX_PASSES_PER_GIFT) throw new HttpError(400, 'passes must be a whole number from 1 to ' + MAX_PASSES_PER_GIFT);
+    p.passes = n;
+  }
   return p;
 }
 
