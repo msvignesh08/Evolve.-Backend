@@ -69,4 +69,27 @@ function renderLanding(room, base) {
     '</body></html>';
 }
 
-module.exports = { renderLanding, publicBase, esc };
+/** Invite page of a study group: shows who is in it and the code to type in the app (Groups > Join with a code). */
+function renderGroupLanding(group, base) {
+  const groups = require('./groups');
+  const logo = '<img class="logo" src="/static/icon.svg?v=' + staticFiles.version('/static/icon.svg') + '" width="44" height="44" alt="">';
+  if (!group) {
+    return HEAD('Evolve study group') + '<div class="card">' + logo + '<div class="kicker">Evolve</div>' +
+      '<h1>Group not found</h1><p class="sub">Check the code with your friend. Groups on a free server can also be lost if it was reset.</p></div></body></html>';
+  }
+  const v = groups.preview(group);
+  const chips = v.members.map((n) => '<span class="chip">' + esc(n) + '</span>').join('');
+  const getApp = config.APP_DOWNLOAD_URL
+    ? '<a class="btn" href="' + esc(config.APP_DOWNLOAD_URL) + '">Get Evolve</a>'
+    : '<p class="note">Install Evolve first, then come back to this code.</p>';
+  return HEAD('Join ' + v.name + ' on Evolve') +
+    '<div class="card">' + logo + '<div class="kicker">Study group invite</div>' +
+    '<h1>Join &ldquo;' + esc(v.name) + '&rdquo;?</h1>' +
+    '<p class="sub">Your own study time from the Evolve timer lands on this leaderboard.</p>' +
+    '<p class="meta">' + v.memberCount + (v.memberCount === 1 ? ' person is' : ' people are') + ' in the group:</p>' +
+    '<div class="chips">' + chips + '</div>' + getApp +
+    '<p class="note">In Evolve open Groups &rarr; Join with a code and type</p><div class="code">' + esc(v.code) + '</div>' +
+    '<p class="note">Server: ' + esc(base) + '</p></div></body></html>';
+}
+
+module.exports = { renderLanding, renderGroupLanding, publicBase, esc };

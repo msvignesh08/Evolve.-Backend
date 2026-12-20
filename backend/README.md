@@ -40,6 +40,26 @@ All bodies and responses are JSON. After creating or joining, send `X-Member-Id`
 Room view: `{code, topic, durationMin, status: lobby|running|done, startAt, endAt, serverNow, hostId, youAre, members:[{id, nickname, status, focusedMs, online, isHost}]}`.
 Use `serverNow` to correct for clock differences: `offset = serverNow - deviceNow`, then start your local session at `startAt - offset`.
 
+## Study groups (personal study time leaderboard)
+Groups are **not rooms**. A room is a live session everyone starts together. A group is a standing circle of friends whose phones each report
+how long they studied per day with their own timer, so the leaderboard shows personal study hours (today, 7 days, all time) without anyone
+being online at the same time. The server only ever sees whole minutes per day, never what was studied.
+Groups are kept in the same Upstash database as the gifts (`GIFTS_KV_URL` + `GIFTS_KV_TOKEN`) or in `groups.json` next to `GIFTS_FILE`; with neither they live in memory and are lost on restart.
+
+| Call | Who | Notes |
+|---|---|---|
+| `POST /groups` `{nickname, name?, tzOffsetMin?, days?, olderMin?, status?}` | anyone | creates a group, caller is the host. Returns `{code, memberId, token, group}` |
+| `POST /groups/:code/join` `{nickname, tzOffsetMin?, days?, olderMin?}` | anyone | up to 30 people; nicknames unique per group |
+| `GET /groups/:code/preview` | anyone with the code | name and member names |
+| `GET /g/:code` | anyone | HTML invite page showing the code |
+| `GET /groups/:code` | member | ETag supported. `{code, name, serverNow, hostId, youAre, members:[{id, nickname, status, updatedAt, online, isHost, todayMs, weekMs, totalMs}]}` |
+| `POST /groups/:code/sync` `{tzOffsetMin, days:[[day, minutes]...], olderMin, status, nickname?}` | member | the phone's regular report; **replaces** that phone's days and answers with the fresh board |
+| `POST /groups/:code/settings` `{name}` | host | rename |
+| `POST /groups/:code/leave` | member | host passes to the next person; the last one out closes the group |
+
+`day` is the phone's local day number (`floor((localMillis) / 86400000)`), `days` covers the last 62 days, `olderMin` is everything before that. Today and the 7-day window are cut at each member's own midnight.
+Admin console: the Rooms tab lists the groups (name and counts only) and can delete one.
+
 ## Operations
 - **Admin console**: set `ADMIN_TOKEN` (16+ characters) and open `/admin`. One page, three tabs. *Overview*: uptime, rooms, requests per minute, latency percentiles, cache hits (304), rate limits and the last 50 errors. *Rooms*: every live room (topic, status, people online, age, idle time), capacity, the server's limits, and buttons to close one room or all finished rooms. Join codes, nicknames and tokens are never shown. *Gifts*: send a theme, dial or Pro to one phone's 12-digit gift ID, and see or delete recent gifts. The old `/admin/gifts` page still works.
 - **Logs**: one JSON line per event; `X-Request-Id` ties a response to its log line. `LOG_LEVEL=debug` logs every request.

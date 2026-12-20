@@ -8,6 +8,7 @@ const rooms = require('./rooms');
 const admin = require('./admin');
 const passkeys = require('./passkeys');
 const gifts = require('./gifts');
+const groups = require('./groups');
 const landing = require('./landing');
 const staticFiles = require('./static');
 const { HttpError } = require('./errors');
@@ -136,6 +137,7 @@ async function handle(req, res, ctx) {
     return send(req, res, 200, {
       ok: true,
       rooms: rooms.stats().active,
+      groups: groups.stats().active,
       instance: { id: config.INSTANCE_ID, count: config.INSTANCE_COUNT },
       version: config.VERSION
     });
@@ -228,6 +230,19 @@ async function handle(req, res, ctx) {
     throw new HttpError(405, 'Method not allowed');
   }
 
+  // ---- Admin console: study groups (Bearer ADMIN_TOKEN). Names and counts only, never codes, nicknames or tokens. ----
+  if (parts[0] === 'admin' && parts[1] === 'api' && parts[2] === 'groups') {
+    ctx.route = method + ' /admin/api/groups';
+    if (!admin.enabled()) throw new HttpError(404, 'Not found');
+    adminGate(req, ctx, now);
+    if (method === 'GET' && parts.length === 3) return send(req, res, 200, { groups: groups.adminList(now), stats: groups.stats() });
+    if (method === 'DELETE' && parts.length === 4) {
+      if (!groups.adminClose(String(parts[3]))) throw new HttpError(404, 'Group not found');
+      return send(req, res, 200, { ok: true });
+    }
+    throw new HttpError(405, 'Method not allowed');
+  }
+
   // ---- Developer gifts: admin side (Bearer ADMIN_TOKEN) ----
   if (method === 'GET' && url.pathname === '/admin/gifts') {
     ctx.route = 'GET /admin/gifts';
@@ -286,6 +301,68 @@ async function handle(req, res, ctx) {
     const code = String(parts[1]).toUpperCase();
     const room = /^[A-Z0-9]{6}$/.test(code) ? rooms.peek(code, now) : undefined;
     return sendHtml(req, res, room ? 200 : 404, landing.renderLanding(room, landing.publicBase(req)), LANDING_CSP);
+  }
+
+  // Invite page for a study group
+  if (method === 'GET' && parts[0] === 'g' && parts.length === 2) {
+    ctx.route = 'GET /g/:code';
+    const code = String(parts[1]).toUpperCase();
+    const group = /^[A-Z0-9]{6}$/.test(code) ? groups.peek(code) : undefined;
+    return sendHtml(req, res, group ? 200 : 404, landing.renderGroupLanding(group, landing.publicBase(req)), LANDING_CSP);
+  }
+
+  // ---- Study groups: a leaderboard of personal study time. Independent of rooms. ----
+  if (parts[0] === 'groups') {
+    if (parts.length === 1) {
+      ctx.route = 'POST /groups';
+      if (method !== 'POST') throw new HttpError(405, 'Method not allowed');
+      const rl = createLimiter.hit(ctx.ip, now);
+      if (rl.limited) throw tooMany(rl.retryAfterSec);
+      const { group, member, token } = groups.create(await readJson(req), now);
+      return send(req, res, 201, { code: group.code, memberId: member.id, token, group: groups.view(group, member.id, now) });
+    }
+    const group = groups.getGroup(parts[1]);
+    const gaction = parts[2];
+    if (parts.length === 2) {
+      ctx.route = 'GET /groups/:code';
+      if (method !== 'GET') throw new HttpError(405, 'Method not allowed');
+      const member = groups.authenticate(group, req.headers, now);
+      const v = groups.view(group, member.id, now);
+      const etag = groups.etagOf(v);
+      const headers = { ETag: etag, 'Cache-Control': 'private, no-cache' };
+      if (req.headers['if-none-match'] === etag) {
+        res.writeHead(304, Object.assign(securityHeaders(req), headers));
+        return res.end();
+      }
+      return send(req, res, 200, v, headers);
+    }
+    if (parts.length !== 3) throw new HttpError(404, 'Not found');
+    if (method === 'GET' && gaction === 'preview') {
+      ctx.route = 'GET /groups/:code/preview';
+      return send(req, res, 200, groups.preview(group));
+    }
+    if (method !== 'POST') throw new HttpError(404, 'Not found');
+    ctx.route = 'POST /groups/:code/' + String(gaction).slice(0, 12);
+    if (gaction === 'join') {
+      const rl = joinLimiter.hit(ctx.ip, now);
+      if (rl.limited) throw tooMany(rl.retryAfterSec);
+      const { member, token } = groups.join(group, await readJson(req), now);
+      return send(req, res, 201, { code: group.code, memberId: member.id, token, group: groups.view(group, member.id, now) });
+    }
+    const gmember = groups.authenticate(group, req.headers, now);
+    if (gaction === 'sync') {
+      groups.sync(group, gmember, await readJson(req), now);
+      return send(req, res, 200, groups.view(group, gmember.id, now));
+    }
+    if (gaction === 'settings') {
+      groups.settings(group, gmember, await readJson(req));
+      return send(req, res, 200, groups.view(group, gmember.id, now));
+    }
+    if (gaction === 'leave') {
+      groups.leave(group, gmember);
+      return send(req, res, 200, { ok: true });
+    }
+    throw new HttpError(404, 'Not found');
   }
 
   if (parts[0] !== 'rooms') throw new HttpError(404, 'Not found');
@@ -412,6 +489,7 @@ server.requestTimeout = 15000;
 
 const cleanup = setInterval(() => {
   const removed = rooms.cleanup(Date.now());
+  const groupsRemoved = groups.cleanup(Date.now());
   limiter.sweep();
   createLimiter.sweep();
   joinLimiter.sweep();
@@ -420,6 +498,7 @@ const cleanup = setInterval(() => {
   passkeyLimiter.sweep();
   giftLimiter.sweep();
   if (removed > 0) logger.info('expired rooms removed', { removed });
+  if (groupsRemoved > 0) logger.info('idle groups removed', { removed: groupsRemoved });
 }, 5 * 60 * 1000);
 cleanup.unref();
 

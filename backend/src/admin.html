@@ -255,6 +255,10 @@ table.t tr{background:linear-gradient(145deg,rgba(255,255,255,.1),rgba(255,255,2
 <div class="status" id="r_msg"></div>
 <div class="scroll"><table class="t"><thead><tr><th>Code</th><th>Topic</th><th>Status</th><th>People</th><th>Length</th><th>Age</th><th>Idle</th><th></th></tr></thead><tbody id="r_rows"></tbody></table></div>
 <div class="sub" style="margin-top:12px">Join codes, nicknames and tokens are never shown here. Closing a room removes it right away; the phones notice on their next refresh.</div></div>
+<div class="card" style="margin-top:14px"><h3>Study groups</h3>
+<div class="status" id="sg_msg"></div>
+<div class="scroll"><table class="t"><thead><tr><th>Code</th><th>Name</th><th>People</th><th>Age</th><th>Idle</th><th></th></tr></thead><tbody id="sg_rows"></tbody></table></div>
+<div class="sub" style="margin-top:12px" id="sg_note"></div></div>
 <div class="card" style="margin-top:14px"><h3>Server settings</h3><div id="r_limits"></div></div>
 </div>
 
@@ -365,7 +369,7 @@ $('refresh').onclick=function(){if(token)load()};
 /* ---------- Rooms ---------- */
 $('r_q').oninput=function(){var q=this.value.toLowerCase();Array.prototype.forEach.call($('r_rows').querySelectorAll('tr'),function(tr){tr.style.display=tr.textContent.toLowerCase().indexOf(q)<0?'none':''})};
 new MutationObserver(function(){$('r_q').oninput()}).observe($('r_rows'),{childList:true});
-function loadRooms(){api('/admin/api/rooms').then(function(a){if(a.status!==200){if(a.status!==401)say('r_msg',a.json.error||'Could not load rooms',false);return}
+function loadRooms(){loadGroups();api('/admin/api/rooms').then(function(a){if(a.status!==200){if(a.status!==401)say('r_msg',a.json.error||'Could not load rooms',false);return}
 $('gate').classList.add('hide');live(true);var d=a.json,l=d.limits,st=d.stats;H.giftStorage=l.giftStorage;stamp();warn();
 $('r_active').textContent=st.active;$('r_members').textContent=st.members;$('r_running').textContent=st.byStatus.running||0;$('r_other').textContent=(st.byStatus.lobby||0)+' / '+(st.byStatus.done||0);
 var pct=Math.min(100,st.active/Math.max(1,l.maxRooms)*100);$('r_cap').style.width=pct+'%';$('r_cap').style.background=pct>85?'#ff5a50':pct>60?'#ffd60a':'#30d158';$('r_capt').textContent=st.active+' of '+l.maxRooms+' rooms used';
@@ -376,7 +380,12 @@ $('r_limits').innerHTML=rows.map(function(x){return'<div class="row"><span>'+esc
 $('r_rows').onclick=function(e){var b=e.target.closest('button[data-ref]');if(!b)return;if(!confirm('Close this room now? Everyone in it will lose it.'))return;
 api('/admin/api/rooms/'+encodeURIComponent(b.dataset.ref),{method:'DELETE'}).then(function(a){say('r_msg',a.status===200?'Room closed.':(a.json.error||'Failed'),a.status===200);loadRooms()})};
 $('r_closedone').onclick=function(){if(!confirm('Close every finished room?'))return;api('/admin/api/rooms/close-done',{method:'POST',body:'{}'}).then(function(a){say('r_msg',a.status===200?'Closed '+a.json.closed+' finished room(s).':(a.json.error||'Failed'),a.status===200);loadRooms()})};
-$('r_refresh').onclick=loadRooms;
+function loadGroups(){api('/admin/api/groups').then(function(a){if(a.status!==200){say('sg_msg',a.json.error||'Could not load groups',false);return}
+$('sg_rows').innerHTML=a.json.groups.map(function(g){return'<tr><td data-l="Code"><code>'+esc(g.codeHint)+'</code></td><td data-l="Name">'+esc(g.name)+'</td><td data-l="People">'+g.online+' online / '+g.members+'</td><td data-l="Age">'+g.ageDays+' d</td><td data-l="Idle">'+g.idleDays+' d</td><td data-l=""><button class="btn d s" data-gref="'+esc(g.ref)+'">Delete</button></td></tr>'}).join('')||'<tr><td colspan="6" class="empty">No study groups yet.</td></tr>';
+var st=a.json.stats;$('sg_note').textContent=st.active+' group(s), '+st.members+' people. Storage: '+st.storage+(st.storage==='memory'?' (groups are lost when the server restarts: set the GIFTS_KV_URL and GIFTS_KV_TOKEN of your Upstash database to keep them).':'.')+' Join codes, nicknames and tokens are never shown here.'}).catch(function(){say('sg_msg','Network error',false)})}
+$('sg_rows').onclick=function(e){var b=e.target.closest('button[data-gref]');if(!b)return;if(!confirm('Delete this study group? Everyone in it loses its leaderboard.'))return;
+api('/admin/api/groups/'+encodeURIComponent(b.dataset.gref),{method:'DELETE'}).then(function(a){say('sg_msg',a.status===200?'Group deleted.':(a.json.error||'Failed'),a.status===200);loadGroups()})};
+$('r_refresh').onclick=function(){loadRooms();loadGroups()};
 /* ---------- Gifts ---------- */
 function items(kind){return(kind==='theme'?CAT.themes:CAT.dials).map(function(x){return'<option value="'+esc(x.id)+'">'+esc(x.label)+(x.free?' (free)':'')+'</option>'}).join('')}
 function giftSync(){var k=$('g_kind').value,sel=$('g_item'),num=$('g_num');sel.style.display=(k==='theme'||k==='dial')?'':'none';num.style.display=(k==='pro'||k==='passes')?'':'none';num.max=(k==='passes')?'20':'';

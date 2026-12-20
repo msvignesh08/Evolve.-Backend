@@ -5,6 +5,7 @@ const config = require('./config');
 const metrics = require('./metrics');
 const rooms = require('./rooms');
 const gifts = require('./gifts');
+const groups = require('./groups');
 const { sha256Hex, safeEqualHex } = require('./security');
 const passkeys = require('./passkeys');
 
@@ -34,6 +35,9 @@ function payload() {
   // Booleans and counts only. Never a token, secret or address.
   snap.health = {
     giftStorage: g.storage,
+    groupsActive: groups.stats().active,
+    groupMembers: groups.stats().members,
+    groupStorage: groups.stats().storage,
     giftsLoaded: g.loaded,
     giftsPending: g.pending,
     giftsClaimed: g.claimed,

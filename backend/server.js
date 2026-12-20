@@ -10,6 +10,7 @@ const logger = require('./src/logger');
 const metrics = require('./src/metrics');
 const { server } = require('./src/app');
 const gifts = require('./src/gifts');
+const groups = require('./src/groups');
 const passkeys = require('./src/passkeys');
 
 let shuttingDown = false;
@@ -18,6 +19,7 @@ function shutdown(code, reason) {
   shuttingDown = true;
   logger.info('shutting down', { reason, code });
   gifts.flush().catch(() => {}); // write gifts to storage before the process ends
+  groups.flush().catch(() => {}); // and the study groups
   server.close(() => process.exit(code)); // stop accepting, let in-flight requests finish
   setTimeout(() => process.exit(code), 8000).unref();
 }
@@ -38,6 +40,7 @@ if (require.main === module) {
   });
   passkeys.init();
   gifts.init(); // loads saved gifts in the background; requests before it finishes simply see none
+  groups.init(); // same for the study groups
   server.listen(config.PORT, '0.0.0.0', () => {
     logger.info('listening', { port: config.PORT, version: config.VERSION, instance: config.INSTANCE_ID, of: config.INSTANCE_COUNT });
   });
