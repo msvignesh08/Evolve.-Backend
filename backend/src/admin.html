@@ -263,7 +263,7 @@ table.t tr{background:linear-gradient(145deg,rgba(255,255,255,.1),rgba(255,255,2
 <div class="gift-grid">
 <div class="card"><h3>New gift</h3>
 <label class="f" style="margin-top:0">Gift ID (12 digits, spaces or dashes are fine). Several phones: separate IDs with a comma or a new line (up to 20).</label><textarea id="g_fp" rows="2" placeholder="1234-5678-9012" style="min-height:56px"></textarea>
-<div class="two"><div><label class="f">What to send</label><select id="g_kind"><option value="theme">A specific colour theme</option><option value="dial">A specific watch dial</option><option value="rtheme">Random locked theme</option><option value="rdial">Random locked watch dial</option><option value="rany">Random locked theme or dial</option><option value="all">Everything, forever</option><option value="pro">Pro (days)</option><option value="custom">Custom payload</option></select></div>
+<div class="two"><div><label class="f">What to send</label><select id="g_kind"><option value="theme">A specific colour theme</option><option value="dial">A specific watch dial</option><option value="rtheme">Random locked theme</option><option value="rdial">Random locked watch dial</option><option value="rany">Random locked theme or dial</option><option value="all">Everything, forever</option><option value="pro">Pro (days)</option><option value="passes">Emergency passes</option><option value="custom">Custom payload</option></select></div>
 <div><label class="f" id="g_plab">Item</label><select id="g_item"></select><input id="g_num" type="number" min="1" value="30" style="display:none"></div></div>
 <div class="two"><div><label class="f">Title</label><input id="g_title" maxlength="80"></div><div><label class="f">Expires if not claimed (optional)</label><input id="g_exp" type="datetime-local"></div></div>
 <label class="f">Message to the user (optional)</label><input id="g_message" maxlength="280" placeholder="Enjoy! - Vignesh">
@@ -379,18 +379,19 @@ $('r_closedone').onclick=function(){if(!confirm('Close every finished room?'))re
 $('r_refresh').onclick=loadRooms;
 /* ---------- Gifts ---------- */
 function items(kind){return(kind==='theme'?CAT.themes:CAT.dials).map(function(x){return'<option value="'+esc(x.id)+'">'+esc(x.label)+(x.free?' (free)':'')+'</option>'}).join('')}
-function giftSync(){var k=$('g_kind').value,sel=$('g_item'),num=$('g_num');sel.style.display=(k==='theme'||k==='dial')?'':'none';num.style.display=k==='pro'?'':'none';
-$('g_plab').textContent=k==='pro'?'Days':(k==='theme'||k==='dial')?'Item':'';if(k==='theme'||k==='dial')sel.innerHTML=items(k);
+function giftSync(){var k=$('g_kind').value,sel=$('g_item'),num=$('g_num');sel.style.display=(k==='theme'||k==='dial')?'':'none';num.style.display=(k==='pro'||k==='passes')?'':'none';num.max=(k==='passes')?'20':'';
+$('g_plab').textContent=k==='pro'?'Days':k==='passes'?'How many passes (1 to 20)':(k==='theme'||k==='dial')?'Item':'';if(k==='theme'||k==='dial')sel.innerHTML=items(k);
 var it=sel.value,p={},t='';
 if(k==='theme'){p={unlocks:['theme:'+it]};t='A new theme'}else if(k==='dial'){p={unlocks:['dial:'+it]};t='A new watch dial'}
 else if(k==='rtheme'){p={random:{kind:'theme',count:1}};t='A mystery theme'}else if(k==='rdial'){p={random:{kind:'dial',count:1}};t='A mystery watch dial'}
 else if(k==='rany'){p={random:{kind:'any',count:1}};t='A mystery gift'}else if(k==='all'){p={unlockAll:true};t='Everything unlocked'}
 else if(k==='pro'){p={tier:'pro',durationDays:Number(num.value)||30};t='Pro for '+(num.value||30)+' days'}
+else if(k==='passes'){var n=Math.max(1,Math.min(20,Math.floor(Number(num.value))||1));p={passes:n};t=n+' emergency pass'+(n===1?'':'es')}
 if(k!=='custom'){$('g_payload').value=JSON.stringify(p);if(!$('g_title').dataset.edited)$('g_title').value=t}}
-$('g_kind').onchange=function(){$('g_title').dataset.edited='';giftSync()};$('g_item').onchange=giftSync;$('g_num').oninput=giftSync;$('g_title').oninput=function(){$('g_title').dataset.edited='1'};
+$('g_kind').onchange=function(){$('g_title').dataset.edited='';if($('g_kind').value==='passes')$('g_num').value=3;else if($('g_kind').value==='pro')$('g_num').value=30;giftSync()};$('g_item').onchange=giftSync;$('g_num').oninput=giftSync;$('g_title').oninput=function(){$('g_title').dataset.edited='1'};
 $('g_send').onclick=function(){var k=$('g_kind').value,ids=$('g_fp').value.split(/[,;\n]+/).map(function(x){return x.trim()}).filter(Boolean);
 if(!ids.length){say('g_msg','Enter at least one gift ID.',false);return}if(ids.length>20){say('g_msg','Up to 20 IDs at a time.',false);return}
-var base={category:/^r/.test(k)?'random_gift':(k==='pro'?'subscription':'timer_skin'),title:$('g_title').value,message:$('g_message').value,payload:$('g_payload').value};
+var base={category:/^r/.test(k)?'random_gift':(k==='pro'?'subscription':(k==='passes'?'feature_unlock':'timer_skin')),title:$('g_title').value,message:$('g_message').value,payload:$('g_payload').value};
 if($('g_exp').value)base.expiresAt=new Date($('g_exp').value).toISOString();
 var ok=0,fails=[],btn=$('g_send');btn.disabled=true;
 (function next(i){if(i>=ids.length){btn.disabled=false;
