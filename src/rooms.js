@@ -38,6 +38,7 @@ function addMember(room, nickname, now) {
     status: 'lobby',
     focusedMs: 0,
     updatedAt: now,
+    joinedAt: now,
     lastSeen: now
   };
   room.members.set(member.id, member);
@@ -73,6 +74,7 @@ function authenticate(room, headers, now) {
   const member = typeof id === 'string' ? room.members.get(id) : undefined;
   if (!member || !tokenMatches(member.tokenHash, token)) throw new HttpError(401, 'Not a member of this room');
   member.lastSeen = now;
+  room.hits = (room.hits || 0) + 1;
   return member;
 }
 
@@ -136,6 +138,9 @@ function create(body, now) {
     endAt: 0,
     createdAt: now,
     lastActive: now,
+    hits: 0,
+    peak: 1,
+    trail: [],
     members: new Map()
   };
   const { member, token } = addMember(room, nickname, now);
@@ -329,6 +334,61 @@ function adminList(now) {
   return out.sort((a, b) => a.idleMin - b.idleMin);
 }
 
+/** Called once a minute: remembers how many people were online in each room, for the per-room chart. */
+function sampleTrails(now) {
+  for (const room of rooms.values()) {
+    let online = 0;
+    for (const m of room.members.values()) if (now - m.lastSeen < config.ONLINE_WINDOW_MS) online += 1;
+    room.trail = (room.trail || []).concat([{ t: now, n: online }]).slice(-30);
+    room.peak = Math.max(room.peak || 1, online);
+  }
+}
+
+/**
+ * Everything the console shows for one room. Members are anonymous ("Member 1" ...): no nicknames, codes or tokens.
+ */
+function adminDetail(ref, now) {
+  for (const [code, room] of rooms) {
+    if (adminRef(code) !== ref) continue;
+    refreshRoom(room, now);
+    const people = [...room.members.values()].map((m, i) => ({
+      label: m.id === room.hostId ? 'Host' : 'Member ' + (i + 1),
+      status: m.status,
+      focusedMin: Math.round((m.focusedMs || 0) / 60000),
+      online: now - m.lastSeen < config.ONLINE_WINDOW_MS,
+      joinedAgoMin: Math.max(0, Math.round((now - (m.joinedAt || room.createdAt)) / 60000)),
+      lastSeenSec: Math.max(0, Math.round((now - m.lastSeen) / 1000))
+    }));
+    const ageMin = Math.max(1, Math.round((now - room.createdAt) / 60000));
+    const total = people.reduce((n, p) => n + p.focusedMin, 0);
+    const byStatus = {};
+    for (const p of people) byStatus[p.status] = (byStatus[p.status] || 0) + 1;
+    const span = room.endAt - room.startAt;
+    return {
+      ref,
+      codeHint: room.code.slice(0, 2) + '****',
+      topic: room.topic,
+      status: room.status,
+      durationMin: room.durationMin,
+      ageMin,
+      idleMin: Math.max(0, Math.round((now - room.lastActive) / 60000)),
+      progressPct: room.status === 'running' && span > 0 ? Math.min(100, Math.max(0, Math.round(((now - room.startAt) / span) * 100))) : room.status === 'done' ? 100 : 0,
+      endsInSec: room.status === 'running' ? Math.max(0, Math.round((room.endAt - now) / 1000)) : null,
+      members: people.length,
+      online: people.filter((p) => p.online).length,
+      peakOnline: room.peak || 1,
+      requests: room.hits || 0,
+      requestsPerMin: Math.round(((room.hits || 0) / ageMin) * 10) / 10,
+      totalFocusMin: total,
+      avgFocusMin: people.length ? Math.round(total / people.length) : 0,
+      byStatus,
+      people,
+      trail: room.trail || []
+    };
+  }
+  return null;
+}
+
 /** Closes one room by its admin ref. Members find out the next time their app polls (the room is gone). */
 function adminClose(ref) {
   for (const [code, room] of rooms) {
@@ -366,5 +426,5 @@ function stats() {
 module.exports = {
   _rooms: rooms,
   getRoom, peek, authenticate, view, etagOf, preview, create, join, settings, start, setStatus, leave, cleanup, stats, refreshRoom, sealRoom, restore,
-  adminList, adminClose, adminCloseDone
+  adminList, adminClose, adminCloseDone, adminDetail, sampleTrails
 };

@@ -4,6 +4,7 @@
   "description": "FocusOS group sessions backend (zero dependencies)",
   "main": "server.js",
   "private": true,
+  "dependencies": { "pg": "^8.13.0" },
   "scripts": {
     "start": "node server.js",
     "lb": "node lb/balancer.js",

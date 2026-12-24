@@ -13,6 +13,7 @@ const groups = require('./groups');
 const landing = require('./landing');
 const staticFiles = require('./static');
 const { HttpError } = require('./errors');
+const accounts = require('./accounts');
 const { RateLimiter, clientIp, ipHash, securityHeaders } = require('./security');
 
 const limiter = new RateLimiter(config.RATE_LIMIT_PER_MIN);
@@ -118,6 +119,7 @@ async function handle(req, res, ctx) {
   } catch (e) {
     throw new HttpError(400, 'Bad request');
   }
+  if (await accounts.handle(req, res, url.pathname, req.method)) return undefined;
   const parts = url.pathname.split('/').filter(Boolean);
   const method = req.method === 'HEAD' ? 'GET' : req.method; // HEAD (uptime monitors, health checks) is answered like GET; Node drops the body
 
@@ -259,6 +261,11 @@ async function handle(req, res, ctx) {
     }
     if (method === 'POST' && parts.length === 4 && parts[3] === 'close-done') {
       return send(req, res, 200, { ok: true, closed: rooms.adminCloseDone(now) });
+    }
+    if (method === 'GET' && parts.length === 4) {
+      const d = rooms.adminDetail(String(parts[3]), now);
+      if (!d) throw new HttpError(404, 'Room not found');
+      return send(req, res, 200, d);
     }
     if (method === 'DELETE' && parts.length === 4) {
       if (!rooms.adminClose(String(parts[3]))) throw new HttpError(404, 'Room not found');

@@ -48,6 +48,18 @@ const { server } = require('./server');
   assert.deepStrictEqual([r.status, r.json.emailConfigured, r.json.sent], [200, false, false]);
   assert.strictEqual((await call('POST', '/admin/api/reset', { code: '123456', password: 'third-password-3' })).status, 401);
   assert.strictEqual((await call('GET', '/admin/api/login')).status, 405);
+  // per-room metrics: anonymous members, counters, trail
+  r = await call('POST', '/rooms', { nickname: 'Zed', topic: 'Maths', durationMin: 25 });
+  assert.strictEqual(r.status, 201);
+  const list = await call('GET', '/admin/api/rooms', undefined, S);
+  const ref = list.json.rooms[0].ref;
+  const det = await call('GET', '/admin/api/rooms/' + ref, undefined, S);
+  assert.strictEqual(det.status, 200);
+  assert.strictEqual(det.json.members, 1);
+  assert.strictEqual(det.json.people[0].label, 'Host');
+  assert.ok(!JSON.stringify(det.json).includes('Zed'), 'no nicknames in the console');
+  assert.ok(Array.isArray(det.json.trail) && typeof det.json.requestsPerMin === 'number');
+  assert.strictEqual((await call('GET', '/admin/api/rooms/nope', undefined, S)).status, 404);
   server.close();
   console.log('admin auth tests passed');
   process.exit(0);

@@ -78,11 +78,3 @@ Admin console: the Rooms tab lists the groups (name and counts only) and can del
 ## Other hosts
 The server is plain Node with no dependencies, so it also runs on Fly.io, Railway, Koyeb or Google Cloud Run (start command `npm start`, listen on `$PORT`).
 Vercel is not a good fit: serverless functions can't keep rooms in memory. Firebase or Supabase would replace this server entirely (realtime instead of polling).
-
-## Console login (v2.0)
-
-`/admin` signs in with a username and password. Set on Render: `ADMIN_TOKEN` (16+ chars, required), `ADMIN_USER` (default `admin`) and `ADMIN_PASSWORD` (if unset, the token is the first password). Passwords changed on the page only survive restarts if `ADMIN_AUTH_FILE` or `GIFTS_FILE` points at a disk, so on Render's free plan set `ADMIN_PASSWORD`. "Forgot password" emails a 6-digit code: set `ADMIN_EMAIL` and `RESEND_API_KEY` (free at resend.com, optional `MAIL_FROM`). Passkeys work too, and Gifts asks for the password or a passkey again.
-
-## Themes
-
-The console has three themes (Light, Dark, Signature) and a Liquid Glass switch, both at the bottom of the sidebar. The choice is remembered in the browser. Fonts (Inter and Newsreader) are built into the page, so nothing is loaded from the internet.

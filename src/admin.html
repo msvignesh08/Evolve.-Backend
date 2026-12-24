@@ -258,7 +258,7 @@ select option{background:var(--surface);color:var(--ink)}
 .err{color:var(--ink)}code{color:var(--mute)}
 .sidefoot,table.t th{border-color:var(--line2)}table.t td,.gl,.pk,.row{border-color:var(--line)}
 #hello{color:var(--blue)}
-.brand b,.top h1,.kpi .num{font-family:var(--serif)}
+.top h1,.kpi .num{font-family:var(--serif)}.brand b{font-family:"Inter",system-ui,sans-serif;font-weight:700;letter-spacing:-.02em}
 .kpi .num small{font-family:"Inter",system-ui,sans-serif}
 /* smooth motion */
 .tab.on{animation:tabIn .5s cubic-bezier(.22,1,.36,1) both}
@@ -282,6 +282,8 @@ canvas{will-change:contents}.side,.mobbar,.tabbar{transform:translateZ(0)}
 [data-theme=dark] .lx-go,[data-theme=signature] .lx-go{background:var(--btnbg);color:var(--btnfg)}
 [data-theme=dark] .lx-go.ghost,[data-theme=signature] .lx-go.ghost{background:var(--card2);color:var(--ink)}
 [data-theme=dark] .lx-nav,[data-theme=signature] .lx-nav{border-color:var(--line)}
+.modalb{position:fixed;inset:0;z-index:80;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(10,12,11,.5);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}.modalb.hide{display:none}
+.rmcard{width:min(94vw,760px);max-height:88vh;overflow:auto;contain:none!important}.rm-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:10px}.rm-grid .v{font-weight:600;margin-top:2px}.rm-grid .chip{padding:10px 12px}
 .themebar{display:flex;align-items:center;gap:8px;margin:0 0 10px}
 .sw{width:22px;height:22px;border-radius:50%;border:2px solid var(--line2);cursor:pointer;padding:0;transition:transform .2s,border-color .2s}.sw:hover{transform:scale(1.12)}
 .sw.on{border-color:var(--blue);box-shadow:0 0 0 2px var(--surface),0 0 0 4px var(--blue)}
@@ -328,6 +330,7 @@ canvas{will-change:contents}.side,.mobbar,.tabbar{transform:translateZ(0)}
 <div id="fg_step2" hidden><label for="fg_code">6-digit code</label><input id="fg_code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="123456"><label for="fg_pw">New password</label><input id="fg_pw" type="password" autocomplete="new-password" placeholder="At least 8 characters"><button class="lx-go" id="fg_save" type="button">Set new password</button></div>
 <button class="lx-link back" id="fg_back" type="button">Back to sign in</button></div>
 <div class="lx-msg" id="msg" role="alert"></div></section></main></div>
+<div class="modalb hide" id="rm"><div class="card rmcard"><button class="btn g s" id="rm_x" type="button" style="float:right">Close</button><div id="rm_body"></div></div></div>
 <div class="gate hide" id="unlock"><main class="lux solo" aria-label="Confirm it is you"><section class="lx-form"><h2 class="lx-h">Confirm it&#8217;s you</h2><p class="lx-note">Gifts need a second check. Enter your password or use your passkey.</p>
 <input id="ul_pw" type="password" autocomplete="current-password" placeholder="Password" aria-label="Password"><button class="lx-go" id="ul_go" type="button">Unlock gifts</button><button class="lx-go ghost" id="ul_pk" type="button">Use passkey</button><button class="lx-link back" id="ul_x" type="button">Cancel</button><div class="lx-msg" id="ul_msg" role="alert"></div></section></main></div>
 
@@ -545,10 +548,10 @@ $('gate').classList.add('hide');live(true);var d=a.json,l=d.limits,st=d.stats;H.
 $('r_active').textContent=st.active;$('r_members').textContent=st.members;$('r_running').textContent=st.byStatus.running||0;$('r_other').textContent=(st.byStatus.lobby||0)+' / '+(st.byStatus.done||0);
 var pct=Math.min(100,st.active/Math.max(1,l.maxRooms)*100);$('r_cap').style.width=pct+'%';$('r_cap').style.background=pct>85?'#ff5a50':pct>60?'#ffd60a':'#30d158';$('r_capt').textContent=st.active+' of '+l.maxRooms+' rooms used';
 $('r_rows').innerHTML=d.rooms.map(function(r){var t=r.status==='running'?'running, '+Math.floor(r.endsInSec/60)+'m left':r.status==='lobby'?'lobby':'finished';
-return'<tr><td data-l="Code"><code>'+esc(r.codeHint)+'</code></td><td data-l="Topic">'+esc(r.topic)+'</td><td data-l="Status"><span class="badge '+esc(r.status)+'">'+esc(t)+'</span></td><td data-l="People">'+r.online+' online / '+r.members+'</td><td data-l="Length">'+r.durationMin+'m</td><td data-l="Age">'+mins(r.ageMin)+'</td><td data-l="Idle">'+mins(r.idleMin)+'</td><td data-l=""><button class="btn d s" data-ref="'+esc(r.ref)+'">Close</button></td></tr>'}).join('')||'<tr><td colspan="8" class="empty">No rooms right now.</td></tr>';
+return'<tr><td data-l="Code"><code>'+esc(r.codeHint)+'</code></td><td data-l="Topic">'+esc(r.topic)+'</td><td data-l="Status"><span class="badge '+esc(r.status)+'">'+esc(t)+'</span></td><td data-l="People">'+r.online+' online / '+r.members+'</td><td data-l="Length">'+r.durationMin+'m</td><td data-l="Age">'+mins(r.ageMin)+'</td><td data-l="Idle">'+mins(r.idleMin)+'</td><td data-l=""><button class="btn g s" data-det="'+esc(r.ref)+'">Details</button> <button class="btn d s" data-ref="'+esc(r.ref)+'">Close</button></td></tr>'}).join('')||'<tr><td colspan="8" class="empty">No rooms right now.</td></tr>';
 var rows=[['Most rooms at once',l.maxRooms],['Most people per room',l.maxMembers],['Room removed after being idle',mins(l.idleTtlMin)],['Finished room removed after',mins(l.doneTtlMin)],['Start countdown',l.startDelaySec+' s'],['Requests per minute, per phone',l.ratePerMin],['New rooms per minute, per phone',l.createPerMin],['Joins per minute, per phone',l.joinPerMin],['Gift storage',l.giftStorage+' ('+l.giftsTotal+' gifts)']];
 $('r_limits').innerHTML=rows.map(function(x){return'<div class="row"><span>'+esc(x[0])+'</span><span>'+esc(x[1])+'</span></div>'}).join('')}).catch(function(){live(false);say('r_msg','Network error',false)})}
-$('r_rows').onclick=function(e){var b=e.target.closest('button[data-ref]');if(!b)return;if(!confirm('Close this room now? Everyone in it will lose it.'))return;
+$('r_rows').onclick=function(e){var dt=e.target.closest('button[data-det]');if(dt){openRoom(dt.dataset.det);return}var b=e.target.closest('button[data-ref]');if(!b)return;if(!confirm('Close this room now? Everyone in it will lose it.'))return;
 api('/admin/api/rooms/'+encodeURIComponent(b.dataset.ref),{method:'DELETE'}).then(function(a){say('r_msg',a.status===200?'Room closed.':(a.json.error||'Failed'),a.status===200);loadRooms()})};
 $('r_closedone').onclick=function(){if(!confirm('Close every finished room?'))return;api('/admin/api/rooms/close-done',{method:'POST',body:'{}'}).then(function(a){say('r_msg',a.status===200?'Closed '+a.json.closed+' finished room(s).':(a.json.error||'Failed'),a.status===200);loadRooms()})};
 function loadGroups(){api('/admin/api/groups').then(function(a){if(a.status!==200){say('sg_msg',a.json.error||'Could not load groups',false);return}
@@ -615,6 +618,14 @@ return navigator.credentials.create({publicKey:{challenge:b64d(o.challenge),rp:o
 function load(){if(tab==='rooms')loadRooms();else if(tab==='gifts')loadGifts();else if(tab==='security')loadSecurity();else loadStats()}
 function start(){clearInterval(timer);load();if(!paused)timer=setInterval(function(){if(!document.hidden)load()},tab==='gifts'?8000:tab==='security'?15000:3000)}
 var loaded={};
+function openRoom(ref){var m=$('rm');m.classList.remove('hide');$('rm_body').innerHTML='<p class="sub">Loading...</p>';
+api('/admin/api/rooms/'+encodeURIComponent(ref)).then(function(a){if(a.status!==200){$('rm_body').innerHTML='<p class="sub">'+esc(a.json.error||'Could not load this room')+'</p>';return}var d=a.json,tile=function(k,v){return'<div class="chip"><div class="k">'+k+'</div><div class="v">'+v+'</div></div>'};
+$('rm_body').innerHTML='<h3>'+esc(d.topic)+' <code>'+esc(d.codeHint)+'</code></h3><div class="rm-grid">'+tile('Status',esc(d.status)+(d.status==='running'?' · '+d.progressPct+'%':''))+tile('People',d.online+' online / '+d.members+' (peak '+d.peakOnline+')')+tile('Length',d.durationMin+' min')+tile('Age',mins(d.ageMin))+tile('Idle',mins(d.idleMin))+tile('Requests',d.requests+' ('+d.requestsPerMin+'/min)')+tile('Focus total',d.totalFocusMin+' min')+tile('Focus average',d.avgFocusMin+' min')+'</div>'
++'<h3 style="margin-top:14px">People online · last 30 min (hover)</h3><canvas id="rm_chart"></canvas>'
++'<h3 style="margin-top:14px">Members</h3><div class="tablewrap"><table class="t"><thead><tr><th>Who</th><th>Status</th><th>Focused</th><th>Joined</th><th>Last seen</th></tr></thead><tbody>'+d.people.map(function(p){return'<tr><td>'+esc(p.label)+'</td><td><span class="badge '+(p.online?'running':'done')+'">'+(p.online?'online':'away')+' · '+esc(p.status)+'</span></td><td>'+p.focusedMin+'m</td><td>'+mins(p.joinedAgoMin)+' ago</td><td>'+(p.online?'now':p.lastSeenSec+'s ago')+'</td></tr>'}).join('')+'</tbody></table></div>';
+var tr=d.trail.slice();if(tr.length<2){var pt={t:Date.now(),n:d.online};tr=tr.length?[tr[0],tr[0]]:[pt,pt]}
+chart('rm_chart',[{name:'Online',color:tc('--blue'),v:tr.map(function(p){return p.n})}],function(i){return new Date(tr[i].t).toTimeString().slice(0,5)})})}
+$('rm_x').onclick=function(){$('rm').classList.add('hide')};$('rm').onclick=function(e){if(e.target===$('rm'))$('rm').classList.add('hide')};
 function tc(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim()}
 (function(){var h=document.documentElement;function sync(){var t=h.dataset.theme,g=h.dataset.glass==="1";document.querySelectorAll(".sw").forEach(function(b){b.classList.toggle("on",b.dataset.t===t)});var gb=document.getElementById("glassBtn");gb.classList.toggle("on",g);gb.setAttribute("aria-pressed",String(g));try{window.dispatchEvent(new Event("resize"))}catch(e){}}
 document.querySelectorAll(".sw").forEach(function(b){b.onclick=function(){h.dataset.theme=b.dataset.t;try{localStorage.setItem("evolve_theme",b.dataset.t)}catch(e){}sync()}});

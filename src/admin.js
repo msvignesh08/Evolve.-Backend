@@ -28,6 +28,7 @@ function authorized(req) {
 const history = []; // one point a minute, last 60 minutes
 function sample() {
   const now = Date.now(), rl = rooms.adminList(now), gl = groups.adminList(now);
+  rooms.sampleTrails(now);
   history.push({ t: now, people: rl.reduce((n, r) => n + r.members, 0), online: rl.reduce((n, r) => n + r.online, 0) + gl.reduce((n, g) => n + g.online, 0), rooms: rl.length, groups: gl.length });
   if (history.length > 60) history.shift();
 }
