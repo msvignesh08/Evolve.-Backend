@@ -16,7 +16,8 @@ function key() {
 async function db() {
   if (!pool) { const { Pool } = require('pg'); pool = new Pool({ connectionString: process.env.DATABASE_URL, max: 3 }); pool.on('error', () => {}); }
   if (!ready) ready = pool.query(`CREATE TABLE IF NOT EXISTS accounts (email_index text PRIMARY KEY, email_enc text NOT NULL,
-    pass_salt text NOT NULL, pass_hash text NOT NULL, created_at timestamptz NOT NULL DEFAULT now())`).catch((e) => { ready = null; throw e; });
+    pass_salt text NOT NULL, pass_hash text NOT NULL, created_at timestamptz NOT NULL DEFAULT now());
+    ALTER TABLE accounts ADD COLUMN IF NOT EXISTS last_login timestamptz`).catch((e) => { ready = null; throw e; });
   await ready;
   return pool;
 }
@@ -71,10 +72,22 @@ async function handle(req, res, path, method) {
     const row = (await p.query('SELECT pass_salt,pass_hash FROM accounts WHERE email_index=$1', [index(email)])).rows[0];
     const hash = await scrypt(password, row ? Buffer.from(row.pass_salt, 'hex') : Buffer.alloc(16), 64);
     const ok = !!row && same(hash, Buffer.from(row.pass_hash, 'hex'));
+    if (ok) await p.query('UPDATE accounts SET last_login=now() WHERE email_index=$1', [index(email)]);
     return reply(res, ok ? 200 : 401, ok ? { ok: true } : { error: 'Wrong email or password.' }), true;
   } catch (e) {
     console.error('accounts:', e.message);
     return reply(res, 503, { error: 'Accounts are unavailable right now.' }), true;
   }
 }
-module.exports = { handle };
+/** Accounts created, and how many of them have logged in (ever, and in the last 24 hours). Null if unavailable. */
+async function count() {
+  try {
+    key();
+    return (await (await db()).query(`SELECT count(*)::int AS total, count(last_login)::int AS "loggedIn",
+      (count(*) FILTER (WHERE last_login > now() - interval '24 hours'))::int AS "today" FROM accounts`)).rows[0];
+  } catch (e) {
+    return null;
+  }
+}
+
+module.exports = { handle, count };

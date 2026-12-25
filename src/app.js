@@ -156,7 +156,7 @@ async function handle(req, res, ctx) {
     ctx.route = 'GET /admin/api/stats';
     if (!admin.enabled()) throw new HttpError(404, 'Not found');
     adminGate(req, ctx, now);
-    return send(req, res, 200, admin.payload());
+    return send(req, res, 200, Object.assign(admin.payload(), { accounts: await accounts.count() }));
   }
 
   // ---- Admin console: passkeys (WebAuthn). Login endpoints are public but rate limited; registering needs an admin. ----

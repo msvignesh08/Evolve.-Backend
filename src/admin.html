@@ -359,6 +359,9 @@ canvas{will-change:contents}.side,.mobbar,.tabbar{transform:translateZ(0)}
 
 <div class="tab on" id="tab-overview">
 <div class="grid4 fade">
+<div class="card kpi"><div class="k">Accounts created</div><div class="num" id="acc_total">–</div></div>
+<div class="card kpi"><div class="k">Have logged in</div><div class="num" id="acc_loggedIn">–</div></div>
+<div class="card kpi"><div class="k">Logged in, last 24h</div><div class="num" id="acc_today">–</div></div>
 <div class="card kpi"><div class="k">Uptime</div><div class="num" id="uptime">–</div></div>
 <div class="card kpi"><div class="k">Active rooms</div><div class="num" id="rooms">0</div></div>
 <div class="card kpi"><div class="k">People in rooms</div><div class="num" id="members">0</div></div>
@@ -480,7 +483,7 @@ $('health').innerHTML=c.slice(0,4).map(function(r){return'<div class="chip"><b c
 $('sec_list').innerHTML=c.map(function(r){return'<div class="row"><span style="font-family:inherit;font-size:14px;color:var(--ink)">'+esc(r[0])+'</span><span><span class="badge '+(r[2]?'ok':'bad')+'">'+esc(r[1])+'</span></span></div>'+(r[2]?'':'<div class="sub" style="font-size:12.5px;margin:-4px 0 6px">'+esc(r[3])+'</div>')}).join('')}
 function render(d){
 live(true);$('inst').textContent='instance '+(d.instance.id+1)+' of '+d.instance.count;
-$('uptime').innerHTML=dur(d.uptimeSec);tween('rooms',d.rooms.active);tween('members',d.rooms.members);tween('errs',d.requests.errors);$('reqs').textContent=d.requests.total.toLocaleString();
+$('uptime').innerHTML=dur(d.uptimeSec);['total','loggedIn','today'].forEach(function(k){$('acc_'+k).textContent=d.accounts?d.accounts[k].toLocaleString():'–';});tween('rooms',d.rooms.active);tween('members',d.rooms.members);tween('errs',d.requests.errors);$('reqs').textContent=d.requests.total.toLocaleString();
 $('errs').className='num'+(d.requests.errors?' red':'');
 tween('p50',d.latency.p50,function(v){return v.toFixed(1)});tween('p95',d.latency.p95,function(v){return v.toFixed(1)});tween('p99',d.latency.p99,function(v){return v.toFixed(1)});
 $('nm').textContent=d.requests.notModified;$('rl').textContent=d.requests.rateLimited;
