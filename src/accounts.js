@@ -76,7 +76,7 @@ async function handle(req, res, path, method) {
       const r = await (await db()).query('SELECT count(*)::int AS n FROM accounts');
       return reply(res, 200, { accounts: r.rows[0].n }), true;
     }
-    if (method !== 'POST' || !['/accounts/signup', '/accounts/login', '/accounts/google', '/accounts/delete'].includes(path)) return reply(res, 404, { error: 'not found' }), true;
+    if (method !== 'POST' || !['/accounts/signup', '/accounts/login', '/accounts/google', '/accounts/delete', '/accounts/forgot', '/accounts/reset'].includes(path)) return reply(res, 404, { error: 'not found' }), true;
     const ip = String(clientIp(req));
     tries.set(ip, (tries.get(ip) || 0) + 1);
     if (tries.get(ip) > 20) return reply(res, 429, { error: 'Too many tries. Wait 15 minutes.' }), true;
@@ -87,6 +87,32 @@ async function handle(req, res, path, method) {
       const mail = g.email.toLowerCase();
       await (await db()).query("INSERT INTO accounts(email_index,email_enc,pass_salt,pass_hash,last_login) VALUES($1,$2,'','',now()) ON CONFLICT (email_index) DO UPDATE SET last_login=now()", [index(mail), seal(mail)]);
       return reply(res, 200, { token: sign(index(mail)) }), true;
+    }
+    if (path === '/accounts/reset') {
+      const [id, exp, sig] = String(b.token || '').split('.');
+      const pass = String(b.password || '');
+      if (pass.length < 8 || pass.length > 100) return reply(res, 400, { error: 'Use a password of 8+ characters.' }), true;
+      const p = await db();
+      const row = (await p.query('SELECT pass_hash FROM accounts WHERE email_index=$1', [String(id)])).rows[0];
+      // signed with the old hash, so a link works only once
+      if (!row || !sig || Number(exp) < Date.now() || !same(Buffer.from(sig), Buffer.from(mac('reset.' + id + exp + row.pass_hash))))
+        return reply(res, 400, { error: 'This link has expired. Ask for a new one.' }), true;
+      const salt = crypto.randomBytes(16);
+      const hash = await scrypt(pass, salt, 64);
+      await p.query('UPDATE accounts SET pass_salt=$2, pass_hash=$3 WHERE email_index=$1', [id, salt.toString('hex'), hash.toString('hex')]);
+      return reply(res, 200, { ok: true }), true;
+    }
+    if (path === '/accounts/forgot') {
+      const to = String(b.email || '').trim().toLowerCase();
+      const id = index(to);
+      const row = (await (await db()).query('SELECT pass_hash FROM accounts WHERE email_index=$1', [id])).rows[0];
+      if (row) {
+        const exp = Date.now() + 30 * 60000;
+        const link = process.env.RESET_PAGE_URL + '#' + id + '.' + exp + '.' + mac('reset.' + id + exp + row.pass_hash);
+        const r = await fetch(process.env.MAIL_URL, { method: 'POST', body: JSON.stringify({ secret: process.env.MAIL_SECRET, to, link }) });
+        if ((await r.text()) !== 'ok') throw new Error('mail was not sent');
+      }
+      return reply(res, 200, { ok: true }), true;
     }
     const email = String(b.email || '').trim().toLowerCase();
     const password = String(b.password || '');
