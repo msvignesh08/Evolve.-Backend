@@ -29,6 +29,14 @@ function seal(text) {
   const body = Buffer.concat([c.update(text, 'utf8'), c.final()]);
   return Buffer.concat([iv, c.getAuthTag(), body]).toString('base64');
 }
+// Older rows are plain text and pass through; they are sealed on the next upload.
+function unseal(data) {
+  if (!data || !/^[A-Za-z0-9+/]+=*$/.test(data)) return data;
+  const raw = Buffer.from(data, 'base64');
+  const d = crypto.createDecipheriv('aes-256-gcm', key(), raw.subarray(0, 12));
+  d.setAuthTag(raw.subarray(12, 28));
+  return Buffer.concat([d.update(raw.subarray(28)), d.final()]).toString('utf8');
+}
 function reply(res, status, body) {
   res.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
   res.end(JSON.stringify(body));
@@ -64,10 +72,10 @@ async function handle(req, res, path, method) {
       const p = await db();
       if (method === 'GET') {
         const r = (await p.query('SELECT data FROM accounts WHERE email_index=$1', [id])).rows[0];
-        return reply(res, r ? 200 : 401, { data: r && r.data }), true;
+        return reply(res, r ? 200 : 401, { data: r && unseal(r.data) }), true;
       }
       const b = await readJson(req, 4e6);
-      const r = await p.query('UPDATE accounts SET data=$2 WHERE email_index=$1', [id, String(b.data || '')]);
+      const r = await p.query('UPDATE accounts SET data=$2 WHERE email_index=$1', [id, b.data ? seal(String(b.data)) : '']);
       return reply(res, r.rowCount ? 200 : 401, { ok: !!r.rowCount }), true;
     }
     if (method === 'GET' && path === '/accounts/count') {
